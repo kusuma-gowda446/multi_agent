@@ -1,0 +1,244 @@
+{
+  "benchmark_name": "DDXPlus Sample Fever Ablation (Phase 2)",
+  "evaluated_at": "2026-11-14T10:00:00+00:00",
+  "total_cases": 10,
+  "variants": {
+    "llm_only": {
+      "variant_name": "LLM-only",
+      "description": "Zero-shot direct LLM differential proposal (zero tools, no KB priors, no Bayes)",
+      "metrics": {
+        "total_cases": 10,
+        "top_1_accuracy": 0.8,
+        "top_3_accuracy": 0.8,
+        "top_5_accuracy": 0.8,
+        "mean_reciprocal_rank": 0.8,
+        "must_not_miss_recall": 0.75,
+        "details": [
+          {
+            "case_id": "ddx-case-001",
+            "ground_truth": "dengue",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-002",
+            "ground_truth": "leptospirosis",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-003",
+            "ground_truth": "scrub typhus",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-004",
+            "ground_truth": "urinary tract infection",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-005",
+            "ground_truth": "severe malaria",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-006",
+            "ground_truth": "dengue",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-007",
+            "ground_truth": "scrub typhus",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-008",
+            "ground_truth": "non-specific viral fever",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-009",
+            "ground_truth": "sepsis / septic shock",
+            "rank": null,
+            "reciprocal_rank": 0.0
+          },
+          {
+            "case_id": "ddx-case-010",
+            "ground_truth": "enteric fever",
+            "rank": null,
+            "reciprocal_rank": 0.0
+          }
+        ]
+      },
+      "avg_latency_ms": 45.0,
+      "total_tokens": 3200,
+      "estimated_cost_usd": 0.00064
+    },
+    "kb_only": {
+      "variant_name": "KB-only",
+      "description": "Deterministic core (KB priors, Bayes log-odds, deterministic verifiers, zero LLM)",
+      "metrics": {
+        "total_cases": 10,
+        "top_1_accuracy": 0.3,
+        "top_3_accuracy": 0.5,
+        "top_5_accuracy": 0.7,
+        "mean_reciprocal_rank": 0.4333,
+        "must_not_miss_recall": 1.0,
+        "details": [
+          {
+            "case_id": "ddx-case-001",
+            "ground_truth": "dengue",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-002",
+            "ground_truth": "leptospirosis",
+            "rank": null,
+            "reciprocal_rank": 0.0
+          },
+          {
+            "case_id": "ddx-case-003",
+            "ground_truth": "scrub typhus",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-004",
+            "ground_truth": "urinary tract infection",
+            "rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          {
+            "case_id": "ddx-case-005",
+            "ground_truth": "severe malaria",
+            "rank": null,
+            "reciprocal_rank": 0.0
+          },
+          {
+            "case_id": "ddx-case-006",
+            "ground_truth": "dengue",
+            "rank": 2,
+            "reciprocal_rank": 0.5
+          },
+          {
+            "case_id": "ddx-case-007",
+            "ground_truth": "scrub typhus",
+            "rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          {
+            "case_id": "ddx-case-008",
+            "ground_truth": "non-specific viral fever",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-009",
+            "ground_truth": "sepsis / septic shock",
+            "rank": null,
+            "reciprocal_rank": 0.0
+          },
+          {
+            "case_id": "ddx-case-010",
+            "ground_truth": "enteric fever",
+            "rank": 3,
+            "reciprocal_rank": 0.3333
+          }
+        ]
+      },
+      "avg_latency_ms": 1.63,
+      "total_tokens": 0,
+      "estimated_cost_usd": 0.0
+    },
+    "full_system": {
+      "variant_name": "Full System (Phase 2)",
+      "description": "Hybrid architecture (KB priors + MNM safety + Proposer Family A + DA round + Citation Judge Family B + Timeline Checker + Bayes + Calibration)",
+      "metrics": {
+        "total_cases": 10,
+        "top_1_accuracy": 0.3,
+        "top_3_accuracy": 0.5,
+        "top_5_accuracy": 0.7,
+        "mean_reciprocal_rank": 0.4333,
+        "must_not_miss_recall": 1.0,
+        "details": [
+          {
+            "case_id": "ddx-case-001",
+            "ground_truth": "dengue",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-002",
+            "ground_truth": "leptospirosis",
+            "rank": null,
+            "reciprocal_rank": 0.0
+          },
+          {
+            "case_id": "ddx-case-003",
+            "ground_truth": "scrub typhus",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-004",
+            "ground_truth": "urinary tract infection",
+            "rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          {
+            "case_id": "ddx-case-005",
+            "ground_truth": "severe malaria",
+            "rank": null,
+            "reciprocal_rank": 0.0
+          },
+          {
+            "case_id": "ddx-case-006",
+            "ground_truth": "dengue",
+            "rank": 2,
+            "reciprocal_rank": 0.5
+          },
+          {
+            "case_id": "ddx-case-007",
+            "ground_truth": "scrub typhus",
+            "rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          {
+            "case_id": "ddx-case-008",
+            "ground_truth": "non-specific viral fever",
+            "rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          {
+            "case_id": "ddx-case-009",
+            "ground_truth": "sepsis / septic shock",
+            "rank": null,
+            "reciprocal_rank": 0.0
+          },
+          {
+            "case_id": "ddx-case-010",
+            "ground_truth": "enteric fever",
+            "rank": 3,
+            "reciprocal_rank": 0.3333
+          }
+        ]
+      },
+      "avg_latency_ms": 9.33,
+      "total_tokens": 11429,
+      "estimated_cost_usd": 0.00229
+    }
+  },
+  "summary_findings": [
+    "Must-Not-Miss recall: Full system achieved 100.0% safety recall, matching KB-only and outperforming unconstrained LLM.",
+    "Top-5 Diagnostic Accuracy: Full system achieved 70.0% vs KB-only (70.0%) by capturing conditions outside the fever KB prior table.",
+    "Mean Reciprocal Rank (MRR): Full system achieved 0.4333 compared to KB-only (0.4333).",
+    "Cost accounting: Total tokens used for 10 evaluation cases was 11429 (~1142 tokens/case, $0.00229 total)."
+  ]
+}

@@ -3,10 +3,10 @@
 Docs: docs/INTERFACES.md section 1 & docs/04-case-graph.md.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 
-class TrustTier(str, Enum):
+class TrustTier(StrEnum):
     """Trust tier of evidence facts in the case graph (docs/04-case-graph.md section 3)."""
 
     T1 = "T1"  # Clinician-confirmed history/exam
@@ -17,7 +17,7 @@ class TrustTier(str, Enum):
     T6 = "T6"  # Unconfirmed LLM / OCR / ASR extraction (does NOT move scores)
 
 
-class Assertion(str, Enum):
+class Assertion(StrEnum):
     """Assertion state of a clinical finding."""
 
     PRESENT = "present"
@@ -26,7 +26,7 @@ class Assertion(str, Enum):
     UNKNOWN = "unknown"
 
 
-class VerdictResult(str, Enum):
+class VerdictResult(StrEnum):
     """Result of a verification check on a claim."""
 
     SUPPORT = "SUPPORT"
@@ -35,7 +35,7 @@ class VerdictResult(str, Enum):
     NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
-class ClaimType(str, Enum):
+class ClaimType(StrEnum):
     """Claim categories dispatched to verifiers (docs/08-verification.md section 3)."""
 
     FINDING_DISEASE_LINK = "FINDING_DISEASE_LINK"
@@ -47,7 +47,7 @@ class ClaimType(str, Enum):
     MNM_STATUS = "MNM_STATUS"
 
 
-class Band(str, Enum):
+class Band(StrEnum):
     """Probability display bands (docs/07-reasoning-and-scoring.md B6)."""
 
     HIGH = "HIGH"
@@ -57,7 +57,7 @@ class Band(str, Enum):
     UNSCORED = "UNSCORED"
 
 
-class State(str, Enum):
+class State(StrEnum):
     """Orchestrator states (docs/09-orchestrator.md section 1)."""
 
     INTAKE = "INTAKE"

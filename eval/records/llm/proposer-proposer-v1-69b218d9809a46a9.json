@@ -1,0 +1,36 @@
+{
+  "cache_key": "proposer-proposer-v1-69b218d9809a46a9",
+  "role": "proposer",
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "prompt_ref": "proposer:v1",
+  "inputs": {
+    "context": {
+      "age": 33,
+      "sex": "female",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 4,
+      "occupation": null
+    },
+    "confirmed_findings": [
+      {
+        "id": "f-ddx-case-010-00",
+        "display": "Fever, acute",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "existing_hypotheses": [],
+    "round": 1
+  },
+  "output": {
+    "candidates": [],
+    "claims": []
+  },
+  "tokens_in": 531,
+  "tokens_out": 8,
+  "latency_ms": 2
+}

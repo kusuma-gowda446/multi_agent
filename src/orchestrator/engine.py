@@ -10,13 +10,16 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from src.common.clock import Clock, IdFactory
+from src.common.llm import LLMClient
 from src.common.models import Claim, Hypothesis
 from src.common.types import ClaimType, State, TrustTier
 from src.graph.client import GraphClient
 from src.orchestrator.dispatch import VerdictCache, dispatch
 from src.planner.tests import TestRecommendation, recommend_tests
 from src.reasoning.kb import KB
+from src.reasoning.proposer import propose_candidates
 from src.reasoning.score import band, calibrate, score
+from src.reasoning.unexplained import devils_advocate_round, unexplained_findings
 from src.verifiers.base import Verifier
 
 
@@ -53,6 +56,7 @@ class Deps:
         verifiers: list[Verifier],
         clock: Clock,
         id_factory: IdFactory,
+        llm: LLMClient | None = None,
         verdict_cache: VerdictCache | None = None,
         max_rounds: int = 2,
     ):
@@ -61,12 +65,19 @@ class Deps:
         self.verifiers = verifiers
         self.clock = clock
         self.id_factory = id_factory
+        self.llm = llm
         self.verdict_cache = verdict_cache or VerdictCache()
         self.max_rounds = max_rounds
 
 
 def step(run: Run, deps: Deps) -> Run:
     """Execute exactly one state machine step and transition to the next state."""
+    # Budget enforcement (09 section 5)
+    if run.budget.time_seconds_left <= 0 or run.budget.tokens_left <= 0:
+        run.partial = True
+        run.state = State.PLAN
+        return run
+
     # 1. INTAKE
     if run.state == State.INTAKE:
         run.state = State.EXTRACT
@@ -138,6 +149,26 @@ def step(run: Run, deps: Deps) -> Run:
                     )
                 )
                 existing_names.add(mnm.name.lower())
+
+        # Propose candidate hypotheses and links from LLM (Phase 2)
+        if deps.llm is not None and run.round == 1:
+            prop_res = propose_candidates(view, deps.llm, deps.id_factory, round_num=run.round)
+            run.budget.tokens_left = max(0, run.budget.tokens_left - prop_res.tokens_used)
+            run.budget.time_seconds_left = max(
+                0.0, run.budget.time_seconds_left - (prop_res.latency_ms / 1000.0)
+            )
+            for cand in prop_res.candidates:
+                if cand.name.lower() not in existing_names:
+                    client.add_hypothesis(cand)
+                    existing_names.add(cand.name.lower())
+
+            fresh_view = client.view()
+            existing_claim_keys = {(c.finding_id, c.hypothesis_id) for c in fresh_view.claims}
+            for cl in prop_res.claims:
+                key = (cl.finding_id, cl.hypothesis_id)
+                if key not in existing_claim_keys:
+                    client.add_claim(cl)
+                    existing_claim_keys.add(key)
 
         # Propose claims for verified findings
         fresh_view = client.view()
@@ -260,6 +291,33 @@ def step(run: Run, deps: Deps) -> Run:
         if is_stable or run.round >= deps.max_rounds:
             run.state = State.PLAN
         else:
+            # Round 2: Devil's advocate challenge for unexplained findings (07 A4)
+            if deps.llm is not None and run.round == 1:
+                unex = unexplained_findings(view, top_k=5)
+                if unex:
+                    da_res = devils_advocate_round(
+                        view, unex, deps.llm, deps.id_factory, round_num=run.round + 1
+                    )
+                    run.budget.tokens_left = max(0, run.budget.tokens_left - da_res.tokens_used)
+                    run.budget.time_seconds_left = max(
+                        0.0, run.budget.time_seconds_left - (da_res.latency_ms / 1000.0)
+                    )
+                    existing_names = {h.name.lower() for h in view.hypotheses}
+                    for cand in da_res.candidates:
+                        if cand.name.lower() not in existing_names:
+                            client.add_hypothesis(cand)
+                            existing_names.add(cand.name.lower())
+
+                    fresh_view = client.view()
+                    existing_claim_keys = {
+                        (c.finding_id, c.hypothesis_id) for c in fresh_view.claims
+                    }
+                    for cl in da_res.claims:
+                        key = (cl.finding_id, cl.hypothesis_id)
+                        if key not in existing_claim_keys:
+                            client.add_claim(cl)
+                            existing_claim_keys.add(key)
+
             run.round += 1
             run.state = State.GENERATE
         return run

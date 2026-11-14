@@ -1,0 +1,36 @@
+version: "guideline-corpus@2026-10"
+chunks:
+  - chunk_id: who-dengue-s3-p12
+    guideline: "WHO Guidelines for Dengue Diagnosis and Clinical Management"
+    edition: "2024 Edition"
+    section: "Section 3.1: Early Febrile Phase"
+    page: 12
+    text: "Thrombocytopenia and progressive leukopenia are prominent hematological hallmarks of acute dengue infection during the early febrile phase."
+
+  - chunk_id: who-dengue-s3-p15
+    guideline: "WHO Guidelines for Dengue Diagnosis and Clinical Management"
+    edition: "2024 Edition"
+    section: "Section 3.4: Warning Signs"
+    page: 15
+    text: "Warning signs for severe dengue include severe abdominal pain, persistent vomiting, mucosal bleeding, clinical fluid accumulation, and lethargy."
+
+  - chunk_id: icmr-scrub-typhus-s2-p04
+    guideline: "ICMR Standard Treatment Workflow for Scrub Typhus"
+    edition: "2023 Edition"
+    section: "Section 2: Physical Examination"
+    page: 4
+    text: "The presence of a cigarette-burn-like eschar at the site of chigger bite is pathognomonic and provides strong diagnostic confirmation for scrub typhus."
+
+  - chunk_id: nvbdcp-malaria-s4-p08
+    guideline: "National Center for Vector Borne Diseases Control Malaria Clinical Protocol"
+    edition: "2024 Edition"
+    section: "Section 4: Severe Malaria Criteria"
+    page: 8
+    text: "Severe Falciparum malaria presents with impaired consciousness, severe normocytic anemia, jaundice, hemoglobinuria, acute renal failure, and pulmonary edema."
+
+  - chunk_id: kerala-lepto-s2-p06
+    guideline: "Kerala State Guidelines on Prevention and Clinical Management of Leptospirosis"
+    edition: "2024 Edition"
+    section: "Section 2.2: Agrarian Exposure"
+    page: 6
+    text: "Occupational immersion in waterlogged paddy fields or flood waters constitutes high-risk exposure for Leptospira interrogans transmission."

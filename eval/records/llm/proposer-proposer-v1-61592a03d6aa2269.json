@@ -1,0 +1,50 @@
+{
+  "cache_key": "proposer-proposer-v1-61592a03d6aa2269",
+  "role": "proposer",
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "prompt_ref": "proposer:v1",
+  "inputs": {
+    "context": {
+      "age": 60,
+      "sex": "male",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 4,
+      "occupation": null
+    },
+    "confirmed_findings": [
+      {
+        "id": "f-ddx-case-009-00",
+        "display": "Fever, acute",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-ddx-case-009-01",
+        "display": "Hypotension",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-ddx-case-009-02",
+        "display": "High respiratory rate",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "existing_hypotheses": [],
+    "round": 1
+  },
+  "output": {
+    "candidates": [],
+    "claims": []
+  },
+  "tokens_in": 587,
+  "tokens_out": 8,
+  "latency_ms": 2
+}

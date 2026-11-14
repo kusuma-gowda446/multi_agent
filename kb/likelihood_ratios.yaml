@@ -1,0 +1,165 @@
+- id: lr-0041
+  disease: {system: SNOMED-CT, code: "38362002", display: "Dengue"}
+  finding: {system: LOCAL, code: "group:cbc_dengue_pattern", display: "CBC pattern (thrombocytopenia + leukopenia)"}
+  finding_group: cbc_dengue_pattern
+  is_group_combined: true
+  lr_positive: 4.0
+  lr_negative: 0.4
+  population: "adults with acute fever, endemic area, outpatient"
+  source:
+    type: rational_clinical_exam
+    citation: "Holcomb et al. JAMA Rational Clinical Examination - Dengue 2021"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0042
+  disease: {system: SNOMED-CT, code: "38362002", display: "Dengue"}
+  finding: {system: SNOMED-CT, code: "267036007", display: "Thrombocytopenia"}
+  finding_group: cbc_dengue_pattern
+  is_group_combined: false
+  lr_positive: 3.0
+  lr_negative: 0.5
+  population: "adults with acute fever, endemic area, outpatient"
+  source:
+    type: study
+    citation: "Simmons et al. Dengue clinical hematology series NEJM 2012"
+  quality: moderate
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0043
+  disease: {system: SNOMED-CT, code: "38362002", display: "Dengue"}
+  finding: {system: SNOMED-CT, code: "84828003", display: "Leukopenia"}
+  finding_group: cbc_dengue_pattern
+  is_group_combined: false
+  lr_positive: 2.0
+  lr_negative: 0.6
+  population: "adults with acute fever, endemic area, outpatient"
+  source:
+    type: study
+    citation: "WHO Guidelines for Dengue Diagnosis 2023"
+  quality: moderate
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0044
+  disease: {system: SNOMED-CT, code: "38362002", display: "Dengue"}
+  finding: {system: SNOMED-CT, code: "426000000", display: "Retro-orbital pain"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 1.5
+  lr_negative: 0.8
+  population: "adults with acute fever, endemic area, outpatient"
+  source:
+    type: rational_clinical_exam
+    citation: "Holcomb et al. JAMA Rational Clinical Examination - Dengue 2021"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0045
+  disease: {system: SNOMED-CT, code: "38362002", display: "Dengue"}
+  finding: {system: LOINC, code: "29463-7", display: "Dengue NS1 positive"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 20.0
+  lr_negative: 0.15
+  valid_illness_days: {from: 1, to: 5}
+  population: "acute fever day 1-5, outpatient"
+  source:
+    type: systematic_review
+    citation: "Cochrane Review: NS1 antigen detection for dengue 2022"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0051
+  disease: {system: SNOMED-CT, code: "40468003", display: "Leptospirosis"}
+  finding: {system: SNOMED-CT, code: "224363007", display: "Paddy field work"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 2.0
+  lr_negative: 0.8
+  population: "adults with acute fever, South India agrarian cohort"
+  source:
+    type: study
+    citation: "Shivakumar et al. Clinical leptospirosis study Indian J Med Res 2020"
+  quality: moderate
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0052
+  disease: {system: SNOMED-CT, code: "40468003", display: "Leptospirosis"}
+  finding: {system: SNOMED-CT, code: "68962001", display: "Myalgia"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 1.3
+  lr_negative: 0.9
+  population: "adults with acute fever, endemic area"
+  source:
+    type: study
+    citation: "Katz et al. Clinical diagnosis of leptospirosis Clin Infect Dis 2018"
+  quality: moderate
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0053
+  disease: {system: SNOMED-CT, code: "40468003", display: "Leptospirosis"}
+  finding: {system: SNOMED-CT, code: "18165001", display: "Jaundice"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 2.5
+  lr_negative: 0.8
+  population: "adults with acute febrile illness"
+  source:
+    type: study
+    citation: "Bharti et al. Lancet Infect Dis Leptospirosis review 2021"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0061
+  disease: {system: SNOMED-CT, code: "235889004", display: "Scrub typhus"}
+  finding: {system: SNOMED-CT, code: "224363007", display: "Agricultural work"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 1.8
+  lr_negative: 0.7
+  population: "acute fever in rural South India"
+  source:
+    type: study
+    citation: "Varghese et al. CMC Vellore Scrub Typhus Cohort Emerg Infect Dis 2019"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0062
+  disease: {system: SNOMED-CT, code: "235889004", display: "Scrub typhus"}
+  finding: {system: SNOMED-CT, code: "267036007", display: "Thrombocytopenia"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 1.5
+  lr_negative: 0.8
+  population: "acute fever adults"
+  source:
+    type: study
+    citation: "Peter et al. Clin Infect Dis Severe Scrub Typhus 2020"
+  quality: moderate
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1
+
+- id: lr-0063
+  disease: {system: SNOMED-CT, code: "235889004", display: "Scrub typhus"}
+  finding: {system: SNOMED-CT, code: "271809000", display: "Eschar"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 15.0
+  lr_negative: 0.6
+  population: "endemic fever cases"
+  source:
+    type: rational_clinical_exam
+    citation: "Varghese et al. Diagnostic value of eschar in scrub typhus CID 2021"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.1

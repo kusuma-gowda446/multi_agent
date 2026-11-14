@@ -1,0 +1,14 @@
+cbc_dengue_pattern:
+  disease_name: Dengue
+  disease_code: "38362002"
+  description: "Combined pattern of thrombocytopenia and leukopenia in early acute fever"
+  members:
+    - code: "267036007"
+      display: "Thrombocytopenia"
+    - code: "84828003"
+      display: "Leukopenia"
+  combined_lr_positive: 4.0
+  combined_lr_negative: 0.4
+  source: "Rational Clinical Examination / Endemic Dengue Cohort"
+  quality: high
+  version: kb-0.1

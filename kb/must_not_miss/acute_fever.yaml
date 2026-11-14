@@ -1,0 +1,78 @@
+complaint: acute_fever
+version: kb-0.1
+conditions:
+  - name: Sepsis / septic shock
+    disease_code: "91302008"
+    alert_threshold: 0.05
+    red_flag_findings:
+      - "Hypotension"
+      - "High respiratory rate"
+      - "Altered sensorium"
+      - "Cold clammy extremities"
+    rule_out_tests:
+      - "Blood cultures"
+      - "Serum lactate"
+      - "Serial qSOFA / vital signs"
+
+  - name: Bacterial meningitis / encephalitis
+    disease_code: "192628008"
+    alert_threshold: 0.02
+    red_flag_findings:
+      - "Neck stiffness"
+      - "Altered sensorium"
+      - "Seizures"
+      - "Purpuric rash"
+    rule_out_tests:
+      - "Lumbar puncture and CSF analysis"
+      - "Blood culture"
+
+  - name: Severe malaria
+    disease_code: "61462000"
+    alert_threshold: 0.03
+    red_flag_findings:
+      - "Altered sensorium"
+      - "Jaundice"
+      - "Severe anemia"
+      - "Hypoglycemia"
+    rule_out_tests:
+      - "Malaria rapid diagnostic test"
+      - "Peripheral blood smear for malarial parasite"
+
+  - name: Severe dengue
+    disease_code: "38362002"
+    alert_threshold: 0.10
+    red_flag_findings:
+      - "Severe abdominal pain"
+      - "Persistent vomiting"
+      - "Mucosal bleeding"
+      - "Lethargy / restlessness"
+      - "Fluid accumulation / pleural effusion"
+      - "Rapid hematocrit rise with rapid platelet drop"
+    rule_out_tests:
+      - "Serial hematocrit and platelet count"
+      - "Abdominal ultrasound for plasma leakage"
+
+  - name: Leptospirosis with organ involvement
+    disease_code: "40468003"
+    alert_threshold: 0.05
+    red_flag_findings:
+      - "Jaundice"
+      - "Oliguria / rising creatinine"
+      - "Hemoptysis / pulmonary hemorrhage"
+      - "Hypotension"
+    rule_out_tests:
+      - "Serum creatinine and blood urea"
+      - "Serum bilirubin"
+      - "Leptospira IgM / MAT serology"
+
+  - name: Complicated scrub typhus
+    disease_code: "235889004"
+    alert_threshold: 0.05
+    red_flag_findings:
+      - "Breathlessness / tachypnea"
+      - "Hypoxia (SpO2 < 94%)"
+      - "Altered sensorium"
+      - "Eschar with multi-organ dysfunction"
+    rule_out_tests:
+      - "Chest X-ray / oxygen saturation monitoring"
+      - "Scrub typhus IgM"

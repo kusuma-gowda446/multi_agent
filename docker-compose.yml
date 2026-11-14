@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: medagents
+      POSTGRES_PASSWORD: medagents      # local only, never a real password
+      POSTGRES_DB: medagents
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  hapi:
+    image: hapiproject/hapi:latest
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

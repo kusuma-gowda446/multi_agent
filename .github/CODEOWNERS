@@ -1,0 +1,28 @@
+# MedAgents Code Owners
+
+# Code areas
+src/ingestion/      @kusuma-gowda446
+src/graph/          @kusuma-gowda446
+src/reasoning/      @kusuma-gowda446
+src/planner/        @kusuma-gowda446
+src/verifiers/      @kusuma-gowda446
+src/imaging/        @kusuma-gowda446
+src/orchestrator/   @kusuma-gowda446
+src/api/            @kusuma-gowda446
+ui/                 @kusuma-gowda446
+eval/               @kusuma-gowda446
+.github/            @kusuma-gowda446
+src/common/         @kusuma-gowda446
+eval/golden/        @kusuma-gowda446
+registry/           @kusuma-gowda446
+prompts/            @kusuma-gowda446
+docs/HAZARD-LOG.md  @kusuma-gowda446
+
+# Schemas
+schemas/finding.schema.json          @kusuma-gowda446
+schemas/verdict.schema.json          @kusuma-gowda446
+schemas/hypothesis.schema.json       @kusuma-gowda446
+schemas/likelihood-ratio.schema.json @kusuma-gowda446
+
+# Knowledge base
+kb/                 @kusuma-gowda446

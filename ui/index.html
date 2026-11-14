@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedAgents | Clinician Decision Support</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --success: #16a34a;
+      --primary: #2563eb;
+      --primary-bg: #eff6ff;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .banner {
+      background: var(--danger-bg);
+      border-left: 6px solid var(--danger);
+      padding: 16px 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .patient-badge {
+      display: inline-block;
+      background: var(--primary-bg);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 0;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mnm-panel {
+      border-color: #fca5a5;
+      background: #fffafa;
+    }
+    .mnm-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .mnm-item {
+      background: #ffffff;
+      border: 1px solid #fee2e2;
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .mnm-status {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #fee2e2;
+      color: var(--danger);
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .diff-table th, .diff-table td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .diff-table th {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .band-tag {
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: inline-block;
+    }
+    .band-HIGH { background: #fee2e2; color: #b91c1c; }
+    .band-MODERATE { background: #fef3c7; color: #b45309; }
+    .band-LOW { background: #e0f2fe; color: #0369a1; }
+    .band-VERY_LOW { background: #f1f5f9; color: #475569; }
+    .why-btn {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .why-btn:hover {
+      background: #e2e8f0;
+    }
+    .why-panel {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-top: 8px;
+      font-size: 13px;
+      display: none;
+    }
+    .action-panel {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .btn {
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-secondary { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .warning-box {
+      background: #fffbeb;
+      border-left: 4px solid var(--warning);
+      padding: 12px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #92400e;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="escalation-banner" class="banner" style="display:none;">
+      <span>⚠️ ESCALATION ALERT:</span>
+      <span id="escalation-text"></span>
+    </div>
+
+    <div class="header-card">
+      <div>
+        <h1 style="margin:0 0 6px 0; font-size: 22px;">Patient Encounter: <span id="enc-id">enc-881</span></h1>
+        <div style="color: var(--muted); font-size: 14px;">
+          <span id="patient-details">32M | Day 4 Acute Fever | South India (Monsoon) | OPD Setting</span>
+        </div>
+      </div>
+      <div>
+        <span class="patient-badge" id="run-status">RUN COMPLETED: CHECKPOINT 2</span>
+      </div>
+    </div>
+
+    <!-- MUST-NOT-MISS PANEL -->
+    <div class="section-card mnm-panel">
+      <div class="section-title" style="color: var(--danger);">
+        <span>🛡️ MUST-NOT-MISS SAFETY PANEL</span>
+        <span style="font-size: 12px; font-weight: normal; color: var(--muted);">(Always displayed until explicitly ruled out)</span>
+      </div>
+      <div class="mnm-grid" id="mnm-grid">
+        <div class="mnm-item">
+          <div class="mnm-status">MONITORING</div>
+          <div style="font-weight: 600;">Severe Dengue</div>
+          <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
+            Check warning signs: abdominal pain, persistent vomiting, mucosal bleeding. Serial Hct/Platelets.
+          </div>
+        </div>
+        <div class="mnm-item">
+          <div class="mnm-status">RULE-OUT PENDING</div>
+          <div style="font-weight: 600;">Severe Malaria</div>
+          <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
+            Peripheral blood smear / Rapid antigen test recommended.
+          </div>
+        </div>
+        <div class="mnm-item">
+          <div class="mnm-status" style="background:#f1f5f9; color:#475569;">NO RED FLAGS</div>
+          <div style="font-weight: 600;">Sepsis / Septic Shock</div>
+          <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
+            Vitals stable: BP 112/74, RR 18, SpO2 98%.
+          </div>
+        </div>
+        <div class="mnm-item">
+          <div class="mnm-status" style="background:#dcfce7; color:#15803d;">RULED OUT</div>
+          <div style="font-weight: 600;">Bacterial Meningitis</div>
+          <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
+            No neck stiffness, normal sensorium.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RANKED DIFFERENTIAL -->
+    <div class="section-card">
+      <div class="section-title">📊 Calibrated Differential Diagnosis</div>
+      <table class="diff-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Candidate Diagnosis</th>
+            <th>Probability Band</th>
+            <th>Calculation Trail</th>
+          </tr>
+        </thead>
+        <tbody id="diff-tbody">
+          <tr>
+            <td>1</td>
+            <td><strong>Dengue</strong></td>
+            <td><span class="band-tag band-HIGH">HIGH (55%)</span></td>
+            <td>
+              <button class="why-btn" onclick="toggleWhy('why-dengue')">Why? (Audit Trail)</button>
+              <div id="why-dengue" class="why-panel">
+                <strong>Base Prior:</strong> 0.20 (Monsoon OPD Adult Fever)<br>
+                <strong>Verified LR Multipliers:</strong>
+                <ul>
+                  <li>Retro-orbital pain (LR+ 1.5, High quality)</li>
+                  <li>CBC Pattern: Thrombocytopenia + Leukopenia (Group LR+ 4.0, Mod quality)</li>
+                </ul>
+                <strong>Calculated p_raw:</strong> 0.600 &rarr; <strong>Calibrated:</strong> 0.55 (Isotonic v1)<br>
+                <small>KB Version: kb-0.1</small>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td><strong>Scrub Typhus</strong></td>
+            <td><span class="band-tag band-MODERATE">MODERATE (15%)</span></td>
+            <td>
+              <button class="why-btn" onclick="toggleWhy('why-scrub')">Why? (Audit Trail)</button>
+              <div id="why-scrub" class="why-panel">
+                <strong>Base Prior:</strong> 0.06<br>
+                <strong>Verified LR Multipliers:</strong>
+                <ul>
+                  <li>Agricultural work exposure (LR+ 1.8)</li>
+                  <li>Thrombocytopenia (LR+ 1.5)</li>
+                  <li>Eschar: UNKNOWN (LR 1.0, Not examined)</li>
+                </ul>
+                <strong>Calculated p_raw:</strong> 0.147 &rarr; <strong>Calibrated:</strong> 0.15<br>
+                <small>KB Version: kb-0.1</small>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td><strong>Enteric Fever</strong></td>
+            <td><span class="band-tag band-LOW">LOW (12%)</span></td>
+            <td>
+              <button class="why-btn" onclick="toggleWhy('why-enteric')">Why? (Audit Trail)</button>
+              <div id="why-enteric" class="why-panel">
+                <strong>Base Prior:</strong> 0.12 (AFI surveillance)
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td><strong>Leptospirosis</strong></td>
+            <td><span class="band-tag band-LOW">LOW (8%)</span></td>
+            <td>
+              <button class="why-btn" onclick="toggleWhy('why-lepto')">Why? (Audit Trail)</button>
+              <div id="why-lepto" class="why-panel">
+                <strong>Base Prior:</strong> 0.04<br>
+                <strong>Verified LR Multipliers:</strong>
+                <ul>
+                  <li>Paddy field work (LR+ 2.0)</li>
+                  <li>Myalgia (LR+ 1.3)</li>
+                  <li>Jaundice absent (LR- 0.8)</li>
+                </ul>
+                <strong>Calculated p_raw:</strong> 0.080 &rarr; <strong>Calibrated:</strong> 0.08
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border);">
+        <span style="font-weight: 600; font-size: 14px; color: var(--muted);">Also Consider (No Statistical KB Data):</span>
+        <span style="font-size: 14px; margin-left: 8px;">Chikungunya (proposer: fever + whole body pain; assess joint swelling)</span>
+      </div>
+    </div>
+
+    <!-- RECOMMENDED NEXT STEPS -->
+    <div class="section-card">
+      <div class="section-title">🧪 Recommended Next Actions (Diagnostic Yield & Safety)</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div>
+          <h4 style="margin: 0 0 8px 0;">Laboratory Orders:</h4>
+          <ol style="margin: 0; padding-left: 20px; font-size: 14px;">
+            <li><strong>Dengue NS1 Antigen (Rapid):</strong> Highest discriminative yield on day 4 (Sens 80%, Spec 97%). Turnaround ~2h.</li>
+            <li><strong>Scrub Typhus IgM Serology:</strong> Recommended to differentiate Scrub Typhus. Turnaround ~4h.</li>
+            <li><strong>Malaria Antigen / Smear:</strong> Rule out Must-Not-Miss Malaria (Sens 95%, Spec 98%). Turnaround ~1h.</li>
+            <li><strong>Serial CBC + Hematocrit:</strong> Track severe dengue warning indicators.</li>
+          </ol>
+        </div>
+        <div>
+          <h4 style="margin: 0 0 8px 0;">Targeted Physical Examination / History:</h4>
+          <ol style="margin: 0; padding-left: 20px; font-size: 14px;">
+            <li><strong>Careful Search for Eschar:</strong> Groin, axilla, belt line. (High information gain LR+ 15 if present).</li>
+            <li><strong>Assess Warning Signs:</strong> Inquire directly for severe abdominal pain or vomiting.</li>
+            <li><strong>Evaluate Joint Involvement:</strong> Check for arthralgia or joint swelling (Chikungunya).</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROVENANCE WARNINGS -->
+    <div class="section-card">
+      <div class="section-title">⚠️ Data Provenance & Quality Notices</div>
+      <div class="warning-box">
+        <strong>Observation Notice:</strong> Eschar examination recorded as <em>UNKNOWN / NOT DONE</em>. High clinical utility in rural presentations.
+      </div>
+      <div class="warning-box">
+        <strong>Source Provenance:</strong> Platelet count (85 x10^3/uL) and WBC (3.2 x10^3/uL) extracted from External Lab PDF via OCR (Clinician confirmed Tier T4).
+      </div>
+    </div>
+
+    <div class="action-panel">
+      <button class="btn btn-primary" onclick="alert('Diagnostic orders placed: Dengue NS1, Scrub Typhus IgM, Malaria Smear')">Accept & Order Tests</button>
+      <button class="btn btn-secondary" onclick="alert('Modify clinical orders')">Modify Next Steps</button>
+      <button class="btn btn-secondary" onclick="alert('Record clinical review sign-off')">Clinician Sign-off</button>
+    </div>
+  </div>
+
+  <script>
+    function toggleWhy(id) {
+      const el = document.getElementById(id);
+      el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+    }
+  </script>
+</body>
+</html>

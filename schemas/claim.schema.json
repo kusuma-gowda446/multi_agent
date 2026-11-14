@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/medagents/claim.schema.json",
+  "title": "Claim",
+  "description": "One proposed link or interpretation to verify. See docs/08-verification.md.",
+  "type": "object",
+  "required": ["claim_id", "encounter_id", "type", "proposed_by", "round"],
+  "additionalProperties": false,
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "description": "Unique identifier, e.g. c-0031"
+    },
+    "encounter_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "FINDING_DISEASE_LINK",
+        "LAB_INTERPRETATION",
+        "DRUG_CAUSE",
+        "TEST_SAFETY",
+        "FACT_CONSISTENCY",
+        "IMAGING_FINDING",
+        "MNM_STATUS"
+      ]
+    },
+    "finding_id": {
+      "type": ["string", "null"]
+    },
+    "hypothesis_id": {
+      "type": ["string", "null"]
+    },
+    "test_code": {
+      "type": ["string", "null"],
+      "description": "For TEST_SAFETY claims"
+    },
+    "proposed_relation": {
+      "type": ["string", "null"],
+      "enum": ["supports", "refutes", null]
+    },
+    "proposed_by": {
+      "type": "string",
+      "description": "e.g. proposer@llm-A:prompt-v3 or kb-lookup@0.1.0"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

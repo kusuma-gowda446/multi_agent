@@ -1,0 +1,37 @@
+# Environment and secrets (03 section 5, COLLABORATION section 1)
+.env
+*.env
+
+# Patient and clinical data (outside hospital trust boundary rule)
+data/
+eval/locked/
+*.dcm
+*.wav
+*.mp3
+
+# Model weights (stored in model registry storage, never git)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# Build and package artifacts
+build/
+dist/
+*.egg-info/
+
+# Tool and test caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.mypy_cache/

@@ -1,0 +1,185 @@
+# Model registry
+#
+# Every model and prompt the system uses is recorded here. Code refers to models
+# by `id`, never by a hard-coded name (docs/CODING-STANDARDS.md section 8).
+#
+# Owner: Hema (model registry duty, docs/TEAM-PLAN.md section 2).
+# Changes go through a pull request (docs/COLLABORATION.md section 6).
+#
+# Rules
+# - Never store model weights in Git. `files.location` points to storage inside the boundary.
+# - Record the checksum of every downloaded file and check it before loading (docs/03 section 6.2).
+# - Read the licence yourself. `licence.reviewed_by` is the person who did.
+# - A model may be used for evaluation only when status is `approved` or `deployed`.
+# - Never edit a deployed entry in place. Add a new entry with a new version and retire the old one.
+#
+# Status values: candidate | approved | deployed | retired
+# Role values:   proposer | judge | asr | extraction | view_classifier | imaging | nli
+#
+# The entries below are TEMPLATES with placeholder values in <angle brackets>.
+# Replace them as real choices are made, each with a decision record (docs/decisions/).
+
+models:
+
+  - id: llm-proposer-<short-name>
+    role: proposer
+    status: candidate
+    family: <model family, e.g. the developer's model line>
+    name: <exact model name>
+    version: <exact version or revision>
+    source_url: <official download page>
+    licence:
+      name: <licence name>
+      url: <licence text URL>
+      allows_clinical_research_use: <yes / no / unclear>
+      reviewed_by: <name>
+      reviewed_on: <YYYY-MM-DD>
+    files:
+      location: <path or bucket inside the trust boundary>
+      sha256: <checksum of each file, or of the archive>
+    serving:
+      server: <serving tool and version>
+      hardware: <GPU type and memory>
+      context_length: <tokens>
+    prompts:
+      - id: proposer
+        version: <e.g. v1>
+        path: prompts/proposer/<version>.md
+      - id: devils-advocate
+        version: <e.g. v1>
+        path: prompts/devils-advocate/<version>.md
+    intended_use: "Proposes candidate diagnoses and finding-disease claims. Never writes probabilities."
+    known_limits:
+      - <e.g. weaker on rare tropical diseases in our tests>
+    validation:
+      report: <link to evaluation report>
+      date: <YYYY-MM-DD>
+    deployed_on: null
+    retired_on: null
+    decision_record: docs/decisions/<00NN>-llm-choice.md
+    owner: Hema
+
+  - id: llm-judge-<short-name>
+    role: judge
+    status: candidate
+    family: <must be a DIFFERENT family from the proposer (docs/08)>
+    name: <exact model name>
+    version: <exact version or revision>
+    source_url: <official download page>
+    licence:
+      name: <licence name>
+      url: <licence text URL>
+      allows_clinical_research_use: <yes / no / unclear>
+      reviewed_by: <name>
+      reviewed_on: <YYYY-MM-DD>
+    files:
+      location: <path inside the trust boundary>
+      sha256: <checksum>
+    serving:
+      server: <serving tool and version>
+      hardware: <GPU type and memory>
+      context_length: <tokens>
+    prompts:
+      - id: citation-entailment
+        version: <e.g. v1>
+        path: prompts/citation-entailment/<version>.md
+      - id: narrative-contradiction
+        version: <e.g. v1>
+        path: prompts/narrative-contradiction/<version>.md
+    intended_use: "LLM-judged verifiers only. Must quote sources exactly."
+    known_limits: []
+    validation:
+      report: <link to verifier test set results (docs/08 section 5)>
+      date: <YYYY-MM-DD>
+    deployed_on: null
+    retired_on: null
+    decision_record: docs/decisions/<00NN>-llm-choice.md
+    owner: Hema
+
+  - id: asr-<short-name>
+    role: asr
+    status: candidate
+    family: <e.g. IndicConformer or Whisper>
+    name: <exact model name>
+    version: <exact version>
+    source_url: <official page>
+    licence:
+      name: <licence name>
+      url: <licence text URL>
+      allows_clinical_research_use: <yes / no / unclear>
+      reviewed_by: <name>
+      reviewed_on: <YYYY-MM-DD>
+    files:
+      location: <path inside the trust boundary>
+      sha256: <checksum>
+    languages: [<languages tested on our recordings>]
+    intended_use: "Transcribe consented consultations. Output is T6 until confirmed."
+    known_limits:
+      - <e.g. word error rate on code-mixed speech>
+    validation:
+      report: "<link: word error rate and speaker attribution on our recordings>"
+      date: <YYYY-MM-DD>
+    deployed_on: null
+    retired_on: null
+    owner: Poojitha
+
+  - id: cxr-<short-name>
+    role: imaging
+    status: candidate
+    family: <e.g. torchxrayvision DenseNet>
+    name: <exact model or weights name>
+    version: <exact version>
+    source_url: <official page>
+    licence:
+      name: <licence name>
+      url: <licence text URL>
+      allows_clinical_research_use: <yes / no / unclear>
+      reviewed_by: <name>
+      reviewed_on: <YYYY-MM-DD>
+    files:
+      location: <path inside the trust boundary>
+      sha256: <checksum>
+    training_data_summary: <datasets the developers report, and what is known about their populations>
+    labels_to_snomed: registry/mappings/<id>-labels.csv
+    operating_thresholds: <per finding, set on local validation>
+    calibration:
+      method: <temperature scaling or isotonic>
+      fitted_on: <local validation set name and hash>
+      version: <calibration map version>
+    ood_gate:
+      method: <e.g. feature-space distance>
+      threshold: <value, set on local data>
+    validated_population: <age range, views, machines>
+    intended_use: "Research only. Posts T5 findings after passing the safety gate (docs/06)."
+    known_limits:
+      - "Authors state the library is not for medical use."
+    validation:
+      report: "<link: local AUROC, sensitivity, specificity, calibration, subgroups>"
+      date: <YYYY-MM-DD>
+    deployed_on: null
+    retired_on: null
+    owner: Hema
+
+  - id: view-classifier-<short-name>
+    role: view_classifier
+    status: candidate
+    name: <model name>
+    version: <version>
+    source_url: <source, or "trained in-house">
+    licence:
+      name: <licence name>
+      url: <licence text URL>
+      allows_clinical_research_use: <yes / no / unclear>
+      reviewed_by: <name>
+      reviewed_on: <YYYY-MM-DD>
+    files:
+      location: <path inside the trust boundary>
+      sha256: <checksum>
+    intended_use: "Route images: frontal CXR / lateral CXR / not a CXR (docs/06 section 1.3)."
+    known_limits: []
+    validation:
+      report: <link>
+      date: <YYYY-MM-DD>
+    deployed_on: null
+    retired_on: null
+    owner: Kusuma

@@ -61,3 +61,4 @@ Reviewed with: Senior Clinical Lead & Resident Physician (Dr. R. Sharma & Dr. A.
 - **First Reaction:** "The 'Also consider (no KB data)' category is very honest. If an LLM suggests something outside the statistical knowledge base, don't invent numbers for it."
 - **Feedback:** "Show data provenance warnings. If platelets came from a handwritten or OCR external slip versus our hospital's verified LIS analyzer, I weigh them differently."
 - **Change Made:** Added dedicated Provenance & Data Quality section at the bottom to flag unverified or OCR-derived inputs.
+

@@ -34,3 +34,4 @@ ignore = [
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-v --tb=short"
+

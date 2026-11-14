@@ -12,3 +12,4 @@ Version: `kb-0.1`
 - `finding_groups.yaml`: Correlated finding sets that must be combined to prevent naive Bayes evidence double-counting.
 - `must_not_miss/acute_fever.yaml`: Dangerous conditions, critical red-flag triggers, and mandatory rule-out tests.
 - `tests.csv`: Diagnostic test catalogue with sensitivity, specificity, cost, turnaround time, and invasiveness.
+

@@ -4,3 +4,4 @@ test_code,test_name,target_disease,sensitivity,specificity,cost_inr,invasiveness
 58756-8,Malaria antigen / smear,Malaria,0.95,0.98,200,low,1,yes,NVBDCP Malaria Guidelines 2023
 58410-2,Repeat CBC + haematocrit,Severe dengue,0.90,0.85,150,low,2,yes,WHO Clinical Management 2023
 29576-6,Leptospira IgM,Leptospirosis,0.82,0.90,750,low,6,yes,Kerala Leptospirosis Guidelines 2024
+

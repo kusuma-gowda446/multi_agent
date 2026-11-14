@@ -76,3 +76,4 @@ conditions:
     rule_out_tests:
       - "Chest X-ray / oxygen saturation monitoring"
       - "Scrub typhus IgM"
+

@@ -38,3 +38,4 @@ This document catalogues peer-reviewed diagnostic accuracy studies, systematic r
 | Scrub typhus | Agricultural / Field exposure | 1.8 | 0.70 | CMC Vellore AFI Research Group (2019) | Moderate |
 | Leptospirosis | Paddy field / flood water exposure | 2.0 | 0.80 | Katz et al. Clin Infect Dis (2018) | Moderate |
 | Leptospirosis | Jaundice with acute fever | 2.5 | 0.80 | Bharti et al. Lancet Infect Dis (2021) | High |
+

@@ -1,0 +1,75 @@
+{
+  "phase": "phase-1",
+  "sample_cases": 10,
+  "kb_version": "kb-0.1",
+  "metrics": {
+    "total_cases": 10,
+    "top_1_accuracy": 0.3,
+    "top_3_accuracy": 0.5,
+    "top_5_accuracy": 0.7,
+    "mean_reciprocal_rank": 0.4333,
+    "must_not_miss_recall": 1.0,
+    "details": [
+      {
+        "case_id": "ddx-case-001",
+        "ground_truth": "dengue",
+        "rank": 1,
+        "reciprocal_rank": 1.0
+      },
+      {
+        "case_id": "ddx-case-002",
+        "ground_truth": "leptospirosis",
+        "rank": null,
+        "reciprocal_rank": 0.0
+      },
+      {
+        "case_id": "ddx-case-003",
+        "ground_truth": "scrub typhus",
+        "rank": 1,
+        "reciprocal_rank": 1.0
+      },
+      {
+        "case_id": "ddx-case-004",
+        "ground_truth": "urinary tract infection",
+        "rank": 4,
+        "reciprocal_rank": 0.25
+      },
+      {
+        "case_id": "ddx-case-005",
+        "ground_truth": "severe malaria",
+        "rank": null,
+        "reciprocal_rank": 0.0
+      },
+      {
+        "case_id": "ddx-case-006",
+        "ground_truth": "dengue",
+        "rank": 2,
+        "reciprocal_rank": 0.5
+      },
+      {
+        "case_id": "ddx-case-007",
+        "ground_truth": "scrub typhus",
+        "rank": 4,
+        "reciprocal_rank": 0.25
+      },
+      {
+        "case_id": "ddx-case-008",
+        "ground_truth": "non-specific viral fever",
+        "rank": 1,
+        "reciprocal_rank": 1.0
+      },
+      {
+        "case_id": "ddx-case-009",
+        "ground_truth": "sepsis / septic shock",
+        "rank": null,
+        "reciprocal_rank": 0.0
+      },
+      {
+        "case_id": "ddx-case-010",
+        "ground_truth": "enteric fever",
+        "rank": 3,
+        "reciprocal_rank": 0.3333
+      }
+    ]
+  }
+}

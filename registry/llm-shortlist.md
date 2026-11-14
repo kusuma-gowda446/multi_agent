@@ -31,3 +31,4 @@ Decision Record: `docs/decisions/0002-llm-selection.md`
 - **Context Length:** 128k tokens.
 - **Strengths:** Distinct training distribution and tokenizer from Llama; high performance on biomedical NLI and reasoning benchmarks; strict exact-quote matching support.
 - **Intended Role:** Citation Entailment Judge, Narrative Contradiction Judge.
+

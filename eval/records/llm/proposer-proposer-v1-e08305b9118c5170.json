@@ -39,5 +39,5 @@
   },
   "tokens_in": 560,
   "tokens_out": 8,
-  "latency_ms": 3
+  "latency_ms": 2
 }

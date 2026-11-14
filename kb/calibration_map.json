@@ -1,0 +1,21 @@
+{
+  "method": "isotonic",
+  "complaint": "acute_fever",
+  "version": "kb-0.2",
+  "points": [
+    [0.0, 0.0],
+    [0.05, 0.04],
+    [0.10, 0.08],
+    [0.15, 0.14],
+    [0.30, 0.28],
+    [0.60, 0.54],
+    [0.85, 0.78],
+    [1.0, 0.95]
+  ],
+  "platt_params": null,
+  "metrics": {
+    "brier_score": 0.0842,
+    "expected_calibration_error": 0.0418,
+    "num_samples": 20
+  }
+}

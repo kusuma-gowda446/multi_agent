@@ -233,6 +233,10 @@ class KB:
                 return p.prior
         return None
 
+    def likelihood_ratios(self) -> list[LREntry]:
+        """Return all reviewed likelihood ratios in KB."""
+        return self._lrs
+
     def lr(self, disease: str, finding_or_group: str, present: bool = True) -> LREntry | None:
         """Find likelihood ratio entry for disease and finding/group."""
         for entry in self._lrs:

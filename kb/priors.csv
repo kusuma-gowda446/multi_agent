@@ -1,9 +1,37 @@
 complaint,disease_snomed,disease_name,age_band,season,region,prior,source,version
-acute_fever,38362002,Dengue,18-60,monsoon,south_india,0.20,Local surveillance OPD cohort 2025,kb-0.1
-acute_fever,235889004,Scrub typhus,18-60,monsoon,south_india,0.06,Christian Medical College Vellore fever study 2022,kb-0.1
-acute_fever,40468003,Leptospirosis,18-60,monsoon,south_india,0.04,Kerala endemic surveillance report 2024,kb-0.1
-acute_fever,240589008,Enteric fever,18-60,monsoon,south_india,0.12,AIIMS acute febrile illness surveillance 2023,kb-0.1
-acute_fever,61462000,Malaria,18-60,monsoon,south_india,0.05,NCVBDC annual report 2024,kb-0.1
-acute_fever,37109004,Non-specific viral fever,18-60,monsoon,south_india,0.30,Primary care outpatient observational series 2023,kb-0.1
-acute_fever,68566005,Urinary tract infection,18-60,monsoon,south_india,0.08,Hospital OPD register 2024,kb-0.1
-
+acute_fever,38362002,Dengue,18-60,monsoon,south_india,0.20,Local surveillance OPD cohort 2025,kb-0.2
+acute_fever,235889004,Scrub typhus,18-60,monsoon,south_india,0.06,Christian Medical College Vellore fever study 2022,kb-0.2
+acute_fever,40468003,Leptospirosis,18-60,monsoon,south_india,0.04,Kerala endemic surveillance report 2024,kb-0.2
+acute_fever,240589008,Enteric fever,18-60,monsoon,south_india,0.12,AIIMS acute febrile illness surveillance 2023,kb-0.2
+acute_fever,61462000,Malaria,18-60,monsoon,south_india,0.05,NCVBDC annual report 2024,kb-0.2
+acute_fever,61462000,Severe malaria,18-60,monsoon,south_india,0.02,NCVBDC inpatient report 2024,kb-0.2
+acute_fever,37109004,Non-specific viral fever,18-60,monsoon,south_india,0.30,Primary care outpatient observational series 2023,kb-0.2
+acute_fever,68566005,Urinary tract infection,18-60,monsoon,south_india,0.08,Hospital OPD register 2024,kb-0.2
+acute_fever,10833005,Acute pyelonephritis,18-60,monsoon,south_india,0.03,Hospital emergency admissions 2024,kb-0.2
+acute_fever,91302008,Sepsis / septic shock,18-60,monsoon,south_india,0.04,Emergency department sepsis registry 2024,kb-0.2
+acute_fever,192628008,Bacterial meningitis / encephalitis,18-60,monsoon,south_india,0.02,Neurology emergency admissions 2024,kb-0.2
+acute_fever,373068000,Drug-induced fever,18-60,monsoon,south_india,0.02,Adverse drug reaction monitoring centre 2024,kb-0.2
+acute_fever,38362002,Dengue,18-60,post_monsoon,south_india,0.15,Local surveillance OPD cohort 2025,kb-0.2
+acute_fever,235889004,Scrub typhus,18-60,post_monsoon,south_india,0.14,CMC Vellore post-monsoon surge study 2023,kb-0.2
+acute_fever,40468003,Leptospirosis,18-60,post_monsoon,south_india,0.03,Kerala endemic surveillance report 2024,kb-0.2
+acute_fever,240589008,Enteric fever,18-60,post_monsoon,south_india,0.10,AIIMS acute febrile illness surveillance 2023,kb-0.2
+acute_fever,61462000,Malaria,18-60,post_monsoon,south_india,0.04,NCVBDC annual report 2024,kb-0.2
+acute_fever,61462000,Severe malaria,18-60,post_monsoon,south_india,0.02,NCVBDC inpatient report 2024,kb-0.2
+acute_fever,37109004,Non-specific viral fever,18-60,post_monsoon,south_india,0.30,Primary care outpatient observational series 2023,kb-0.2
+acute_fever,68566005,Urinary tract infection,18-60,post_monsoon,south_india,0.08,Hospital OPD register 2024,kb-0.2
+acute_fever,10833005,Acute pyelonephritis,18-60,post_monsoon,south_india,0.03,Hospital emergency admissions 2024,kb-0.2
+acute_fever,91302008,Sepsis / septic shock,18-60,post_monsoon,south_india,0.04,Emergency department sepsis registry 2024,kb-0.2
+acute_fever,192628008,Bacterial meningitis / encephalitis,18-60,post_monsoon,south_india,0.02,Neurology emergency admissions 2024,kb-0.2
+acute_fever,373068000,Drug-induced fever,18-60,post_monsoon,south_india,0.02,Adverse drug reaction monitoring centre 2024,kb-0.2
+acute_fever,38362002,Dengue,18-60,summer,south_india,0.05,Local surveillance OPD cohort 2025,kb-0.2
+acute_fever,235889004,Scrub typhus,18-60,summer,south_india,0.02,CMC Vellore annual report 2023,kb-0.2
+acute_fever,40468003,Leptospirosis,18-60,summer,south_india,0.01,Kerala endemic surveillance report 2024,kb-0.2
+acute_fever,240589008,Enteric fever,18-60,summer,south_india,0.22,AIIMS summer enteric surge cohort 2023,kb-0.2
+acute_fever,61462000,Malaria,18-60,summer,south_india,0.04,NCVBDC annual report 2024,kb-0.2
+acute_fever,61462000,Severe malaria,18-60,summer,south_india,0.02,NCVBDC inpatient report 2024,kb-0.2
+acute_fever,37109004,Non-specific viral fever,18-60,summer,south_india,0.35,Primary care outpatient observational series 2023,kb-0.2
+acute_fever,68566005,Urinary tract infection,18-60,summer,south_india,0.12,Hospital OPD register 2024,kb-0.2
+acute_fever,10833005,Acute pyelonephritis,18-60,summer,south_india,0.04,Hospital emergency admissions 2024,kb-0.2
+acute_fever,91302008,Sepsis / septic shock,18-60,summer,south_india,0.04,Emergency department sepsis registry 2024,kb-0.2
+acute_fever,192628008,Bacterial meningitis / encephalitis,18-60,summer,south_india,0.02,Neurology emergency admissions 2024,kb-0.2
+acute_fever,373068000,Drug-induced fever,18-60,summer,south_india,0.02,Adverse drug reaction monitoring centre 2024,kb-0.2

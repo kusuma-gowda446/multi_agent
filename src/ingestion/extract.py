@@ -221,6 +221,7 @@ def extract_findings_from_text(
             ("Eschar", "sign", "present"),
             ("Cough", "symptom", "present"),
             ("Dysuria", "symptom", "present"),
+            ("Flank pain", "symptom", "present"),
             ("Neck stiffness", "sign", "present"),
             ("Vomiting", "symptom", "present"),
             ("Altered sensorium", "sign", "present"),

@@ -1,13 +1,13 @@
 {
   "phase": "phase-1",
   "sample_cases": 10,
-  "kb_version": "kb-0.1",
+  "kb_version": "kb-0.2",
   "metrics": {
     "total_cases": 10,
     "top_1_accuracy": 0.3,
-    "top_3_accuracy": 0.5,
-    "top_5_accuracy": 0.7,
-    "mean_reciprocal_rank": 0.4333,
+    "top_3_accuracy": 0.6,
+    "top_5_accuracy": 0.9,
+    "mean_reciprocal_rank": 0.5033,
     "must_not_miss_recall": 1.0,
     "details": [
       {
@@ -19,8 +19,8 @@
       {
         "case_id": "ddx-case-002",
         "ground_truth": "leptospirosis",
-        "rank": null,
-        "reciprocal_rank": 0.0
+        "rank": 5,
+        "reciprocal_rank": 0.2
       },
       {
         "case_id": "ddx-case-003",
@@ -37,8 +37,8 @@
       {
         "case_id": "ddx-case-005",
         "ground_truth": "severe malaria",
-        "rank": null,
-        "reciprocal_rank": 0.0
+        "rank": 2,
+        "reciprocal_rank": 0.5
       },
       {
         "case_id": "ddx-case-006",

@@ -47,8 +47,15 @@ class MedicationChecker(BaseVerifier):
         return None
 
     def _do_verify(self, claim: Claim, view: CaseView, kb: KB) -> Verdict:
-        # Determine drug query from claim
-        drug_name = claim.test_code or claim.finding_id or ""
+        # Determine drug query from claim or referenced finding
+        drug_name = claim.test_code or ""
+        if not drug_name and claim.finding_id and view:
+            f = next((x for x in view.findings if x.id == claim.finding_id), None)
+            if f:
+                drug_name = f.code.display or f.original_text or ""
+        if not drug_name:
+            drug_name = claim.finding_id or ""
+
         drug_entry = self._find_drug(drug_name)
 
         if not drug_entry:

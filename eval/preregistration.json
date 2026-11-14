@@ -1,0 +1,59 @@
+{
+  "protocol_id": "MEDAGENTS-PREREG-PHASE4-20261115",
+  "title": "Phase 4 Offline Evaluation Protocol: Acute Febrile Illness on Local Cases",
+  "date": "2026-11-15",
+  "principal_investigators": [
+    "Kusuma (Control, screen and measurement)",
+    "Poojitha (Data path, privacy and security)",
+    "Deepa (Knowledge and numbers)",
+    "Hema (Reasoning and verifiers)",
+    "Dr. Raknapid (Senior Clinical Lead)"
+  ],
+  "scope": "Acute Febrile Illness (AFI) in South Asia (Dengue, Scrub Typhus, Leptospirosis, Severe Malaria, Enteric Fever, UTI/Pyelonephritis, Drug-Induced Fever)",
+  "evaluation_level": "L2: Offline end-to-end on local retrospective cases",
+  "frozen_test_set": {
+    "path": "eval/data/local_fever_cases.json",
+    "sha256": "6417e123f50af1bc816434e70ec5bdacd258da29f0d47532e70318834c54a05c",
+    "description": "De-identified retrospective fever cases with dual-clinician ground truth adjudication"
+  },
+  "primary_endpoints": {
+    "must_not_miss_recall": {
+      "target": 1.0,
+      "minimum_acceptable": 0.95,
+      "description": "Fraction of present must-not-miss conditions kept visible and not ruled out"
+    },
+    "critical_value_miss_rate": {
+      "target": 0.0,
+      "maximum_acceptable": 0.0,
+      "description": "Percentage of critical laboratory/vital thresholds missed during ingestion"
+    },
+    "unsafe_test_recommendation_rate": {
+      "target": 0.0,
+      "maximum_acceptable": 0.0,
+      "description": "Tests recommended despite patient contraindications"
+    }
+  },
+  "secondary_endpoints": {
+    "top_1_accuracy": { "minimum_acceptable": 0.60 },
+    "top_3_accuracy": { "minimum_acceptable": 0.80 },
+    "top_5_accuracy": { "minimum_acceptable": 0.90 },
+    "mean_reciprocal_rank": { "minimum_acceptable": 0.70 },
+    "expected_calibration_error": { "maximum_acceptable": 0.12 },
+    "brier_score": { "maximum_acceptable": 0.15 },
+    "span_grounding_rate": { "minimum_acceptable": 1.0 },
+    "confirmation_burden_items_per_case": { "maximum_acceptable": 10.0 }
+  },
+  "ablations": [
+    "Full System",
+    "LLM-only (No KB, no Bayes, raw LLM differential)",
+    "KB-only (No LLM proposer, no Devil's Advocate)",
+    "Full System without Verifiers",
+    "Full System without Devil's Advocate",
+    "Full System without Calibration"
+  ],
+  "governance_rules": {
+    "locked_test_set_rule": "The locked test set must never be used for prompt engineering, rule tuning, or fitting calibration curves.",
+    "tuning_split_rule": "Calibration maps and thresholds are fitted exclusively on the tuning set.",
+    "audit_trail_rule": "Every case evaluation run must log input snapshot, event log, scoring calculation trail, and recommendations."
+  }
+}

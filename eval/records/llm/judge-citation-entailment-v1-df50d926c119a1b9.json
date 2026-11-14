@@ -1,0 +1,28 @@
+{
+  "cache_key": "judge-citation-entailment-v1-df50d926c119a1b9",
+  "role": "judge",
+  "model": "Qwen/Qwen2.5-14B-Instruct",
+  "prompt_ref": "citation-entailment:v1",
+  "inputs": {
+    "claim": {
+      "claim_id": "c-cite-1",
+      "finding_id": "f-retro",
+      "hypothesis": "dengue",
+      "proposed_relation": "supports"
+    },
+    "chunk": {
+      "chunk_id": "who-dengue-s3-p12",
+      "guideline": "WHO Guidelines for Dengue Diagnosis and Clinical Management",
+      "section": "Section 3.1: Early Febrile Phase",
+      "text": "Thrombocytopenia and progressive leukopenia are prominent hematological hallmarks of acute dengue infection during the early febrile phase."
+    }
+  },
+  "output": {
+    "entails": true,
+    "quote": "Thrombocytopenia and progressive leukopenia are pr",
+    "rationale": "Exact match"
+  },
+  "tokens_in": 359,
+  "tokens_out": 27,
+  "latency_ms": 1
+}

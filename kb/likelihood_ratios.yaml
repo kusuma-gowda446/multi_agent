@@ -164,3 +164,153 @@
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
 
+
+- id: lr-0054
+  disease: {system: SNOMED-CT, code: "40468003", display: "Leptospirosis"}
+  finding: {system: SNOMED-CT, code: "271795006", display: "Conjunctival suffusion"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 4.5
+  lr_negative: 0.6
+  population: "acute fever adults"
+  source:
+    type: study
+    citation: "Shivakumar et al. Indian J Med Res 2020"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0055
+  disease: {system: SNOMED-CT, code: "40468003", display: "Leptospirosis"}
+  finding: {system: LOINC, code: "2160-0", display: "Elevated creatinine"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 3.2
+  lr_negative: 0.7
+  population: "acute fever with organ dysfunction"
+  source:
+    type: study
+    citation: "Bharti et al. Lancet Infect Dis Leptospirosis review 2021"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0071
+  disease: {system: SNOMED-CT, code: "61462000", display: "Severe malaria"}
+  finding: {system: SNOMED-CT, code: "419284004", display: "Altered sensorium"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 4.8
+  lr_negative: 0.5
+  population: "febrile adults in malaria-endemic regions"
+  source:
+    type: rational_clinical_exam
+    citation: "Taylor et al. JAMA Rational Clinical Examination - Malaria 2020"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0072
+  disease: {system: SNOMED-CT, code: "61462000", display: "Severe malaria"}
+  finding: {system: SNOMED-CT, code: "18165001", display: "Jaundice"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 2.8
+  lr_negative: 0.7
+  population: "acute fever adults"
+  source:
+    type: study
+    citation: "WHO Guidelines for Malaria 2023"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0073
+  disease: {system: SNOMED-CT, code: "61462000", display: "Severe malaria"}
+  finding: {system: LOINC, code: "718-7", display: "Severe anemia"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 3.5
+  lr_negative: 0.6
+  population: "acute fever adults"
+  source:
+    type: study
+    citation: "WHO Guidelines for Malaria 2023"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0074
+  disease: {system: SNOMED-CT, code: "61462000", display: "Severe malaria"}
+  finding: {system: LOINC, code: "58756-8", display: "Malaria antigen / smear positive"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 45.0
+  lr_negative: 0.05
+  population: "acute fever adults"
+  source:
+    type: systematic_review
+    citation: "Cochrane Review: Rapid diagnostic tests for malaria 2022"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0081
+  disease: {system: SNOMED-CT, code: "10833005", display: "Acute pyelonephritis"}
+  finding: {system: SNOMED-CT, code: "49650001", display: "Dysuria"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 2.4
+  lr_negative: 0.5
+  population: "adults presenting with fever and urinary symptoms"
+  source:
+    type: rational_clinical_exam
+    citation: "Bent et al. JAMA Rational Clinical Examination - UTI 2021"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0082
+  disease: {system: SNOMED-CT, code: "10833005", display: "Acute pyelonephritis"}
+  finding: {system: SNOMED-CT, code: "247355005", display: "Flank pain"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 5.6
+  lr_negative: 0.3
+  population: "acute fever adults"
+  source:
+    type: study
+    citation: "Nicolle et al. CID Pyelonephritis Practice Guidelines 2022"
+  quality: high
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0083
+  disease: {system: SNOMED-CT, code: "10833005", display: "Acute pyelonephritis"}
+  finding: {system: SNOMED-CT, code: "767023003", display: "Leukocytosis"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 2.1
+  lr_negative: 0.6
+  population: "acute fever adults"
+  source:
+    type: study
+    citation: "Nicolle et al. CID Pyelonephritis Practice Guidelines 2022"
+  quality: moderate
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2
+
+- id: lr-0091
+  disease: {system: SNOMED-CT, code: "240589008", display: "Enteric fever"}
+  finding: {system: SNOMED-CT, code: "21522001", display: "Abdominal pain"}
+  finding_group: null
+  is_group_combined: false
+  lr_positive: 2.0
+  lr_negative: 0.7
+  population: "acute fever adults"
+  source:
+    type: study
+    citation: "Basnyat et al. Enteric fever in South Asia Lancet ID 2021"
+  quality: moderate
+  reviewed_by: ["clin-lead-01", "clin-02"]
+  version: kb-0.2

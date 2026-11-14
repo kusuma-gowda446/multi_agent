@@ -15,9 +15,14 @@ from src.common.models import Claim, Hypothesis
 from src.common.types import ClaimType, State, TrustTier
 from src.graph.client import GraphClient
 from src.orchestrator.dispatch import VerdictCache, dispatch
-from src.planner.tests import TestRecommendation, recommend_tests
+from src.planner.tests import TestRecommendation
 from src.reasoning.kb import KB
 from src.reasoning.proposer import propose_candidates
+from src.reasoning.question_generator import (
+    QuestionRecommendation,
+    generate_history_questions,
+)
+from src.reasoning.recommender import recommend_tests_with_information_gain
 from src.reasoning.score import band, calibrate, score
 from src.reasoning.unexplained import devils_advocate_round, unexplained_findings
 from src.verifiers.base import Verifier
@@ -43,6 +48,7 @@ class Run(BaseModel):
     partial: bool = False
     escalation_banner: str | None = None
     recommendations: list[TestRecommendation] = Field(default_factory=list)
+    question_recommendations: list[QuestionRecommendation] = Field(default_factory=list)
     top_history: list[list[str]] = Field(default_factory=list)
 
 
@@ -114,9 +120,23 @@ def step(run: Run, deps: Deps) -> Run:
         client = deps.graph_factory("orchestrator")
         view = client.view()
 
-        # Propose candidate hypotheses from KB priors and MNM
+        # Propose candidate hypotheses from KB priors, strong finding links, and MNM (07 A1)
         complaint = view.context.presenting_complaint
-        kb_candidates = deps.kb.candidates_by_prior(complaint, view.context, k=5)
+        kb_candidates = deps.kb.candidates_by_prior(complaint, view.context, k=10)
+
+        # Any disease where a confirmed present finding has a strong link (LR+ >= 2.0) (07 A1)
+        for f in view.findings:
+            if f.assertion == "present" and f.trust_tier != TrustTier.T6:
+                for lr_entry in deps.kb.likelihood_ratios():
+                    finding_match = (
+                        lr_entry.finding.display.lower() == f.code.display.lower()
+                        or lr_entry.finding.code == f.code.code
+                    )
+                    if finding_match and (lr_entry.lr_positive or 1.0) >= 2.0:
+                        d_name = lr_entry.disease.display
+                        if d_name not in kb_candidates:
+                            kb_candidates.append(d_name)
+
         mnm_entries = deps.kb.must_not_miss(complaint)
 
         # Register hypotheses if not already present
@@ -326,7 +346,8 @@ def step(run: Run, deps: Deps) -> Run:
     elif run.state == State.PLAN:
         client = deps.graph_factory("orchestrator")
         view = client.view()
-        run.recommendations = recommend_tests(view, deps.kb, max_items=4)
+        run.recommendations = recommend_tests_with_information_gain(view, deps.kb, max_items=4)
+        run.question_recommendations = generate_history_questions(view, deps.kb, max_items=4)
         run.state = State.PRESENT
         return run
 

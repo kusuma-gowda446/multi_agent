@@ -1,0 +1,76 @@
+{
+  "cache_key": "proposer-devils-advocate-v1-6e7af47d0a743e6f",
+  "role": "proposer",
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "prompt_ref": "devils-advocate:v1",
+  "inputs": {
+    "context": {
+      "age": 35,
+      "sex": "female",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 3,
+      "occupation": null
+    },
+    "top_hypotheses": [
+      {
+        "name": "Non-specific viral fever",
+        "band": "MODERATE",
+        "p_calibrated": 0.285
+      },
+      {
+        "name": "Severe malaria",
+        "band": "MODERATE",
+        "p_calibrated": 0.246
+      },
+      {
+        "name": "Dengue",
+        "band": "MODERATE",
+        "p_calibrated": 0.197
+      },
+      {
+        "name": "Enteric fever",
+        "band": "LOW",
+        "p_calibrated": 0.12
+      },
+      {
+        "name": "Urinary tract infection",
+        "band": "LOW",
+        "p_calibrated": 0.08
+      }
+    ],
+    "unexplained_findings": [
+      {
+        "id": "f-0013",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0011",
+        "display": "Bilirubin.total",
+        "assertion": "present",
+        "value": 5.2,
+        "unit": "mg/dL"
+      },
+      {
+        "id": "f-lab-0012",
+        "display": "Platelets",
+        "assertion": "present",
+        "value": 32.0,
+        "unit": "10*3/uL"
+      }
+    ],
+    "round": 2
+  },
+  "output": {
+    "alternative_candidates": [],
+    "claims": []
+  },
+  "tokens_in": 584,
+  "tokens_out": 11,
+  "latency_ms": 2
+}

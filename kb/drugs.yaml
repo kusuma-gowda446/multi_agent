@@ -47,3 +47,4 @@ drugs:
     reaction_pattern: "Antipyretic therapy; rare idiosyncratic drug fever"
     typical_latency_days: {min: 1, max: 7}
     sources: ["Indian Pharmacopoeia 2022"]
+

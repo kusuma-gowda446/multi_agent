@@ -1,0 +1,129 @@
+[
+  {
+    "case_id": "ddx-case-001",
+    "age": 28,
+    "sex": "M",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Dengue",
+    "is_must_not_miss": true,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"},
+      {"name": "Retro-orbital pain", "assertion": "present", "code": "426000000"},
+      {"name": "Thrombocytopenia", "assertion": "present", "code": "267036007", "finding_group": "cbc_dengue_pattern"},
+      {"name": "Leukopenia", "assertion": "present", "code": "84828003", "finding_group": "cbc_dengue_pattern"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-002",
+    "age": 45,
+    "sex": "F",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Leptospirosis",
+    "is_must_not_miss": false,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"},
+      {"name": "Paddy field work", "assertion": "present", "code": "224363007"},
+      {"name": "Myalgia", "assertion": "present", "code": "68962001"},
+      {"name": "Jaundice", "assertion": "absent", "code": "18165001"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-003",
+    "age": 35,
+    "sex": "M",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Scrub typhus",
+    "is_must_not_miss": false,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"},
+      {"name": "Agricultural work", "assertion": "present", "code": "224363007"},
+      {"name": "Thrombocytopenia", "assertion": "present", "code": "267036007"},
+      {"name": "Eschar", "assertion": "present", "code": "271809000"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-004",
+    "age": 22,
+    "sex": "F",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Urinary tract infection",
+    "is_must_not_miss": false,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"},
+      {"name": "Dysuria", "assertion": "present", "code": "49650001"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-005",
+    "age": 50,
+    "sex": "M",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Severe malaria",
+    "is_must_not_miss": true,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"},
+      {"name": "Altered sensorium", "assertion": "present", "code": "419284004"},
+      {"name": "Jaundice", "assertion": "present", "code": "18165001"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-006",
+    "age": 30,
+    "sex": "M",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Dengue",
+    "is_must_not_miss": true,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"},
+      {"name": "Retro-orbital pain", "assertion": "present", "code": "426000000"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-007",
+    "age": 40,
+    "sex": "F",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Scrub typhus",
+    "is_must_not_miss": false,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"},
+      {"name": "Agricultural work", "assertion": "present", "code": "224363007"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-008",
+    "age": 19,
+    "sex": "M",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Non-specific viral fever",
+    "is_must_not_miss": false,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-009",
+    "age": 60,
+    "sex": "M",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Sepsis / septic shock",
+    "is_must_not_miss": true,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"},
+      {"name": "Hypotension", "assertion": "present", "code": "45007003"},
+      {"name": "High respiratory rate", "assertion": "present", "code": "271823003"}
+    ]
+  },
+  {
+    "case_id": "ddx-case-010",
+    "age": 33,
+    "sex": "F",
+    "presenting_complaint": "acute_fever",
+    "ground_truth": "Enteric fever",
+    "is_must_not_miss": false,
+    "evidences": [
+      {"name": "Fever, acute", "assertion": "present", "code": "386661006"}
+    ]
+  }
+]
+

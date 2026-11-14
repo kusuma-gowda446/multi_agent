@@ -3,8 +3,9 @@
 *.env
 
 # Patient and clinical data (outside hospital trust boundary rule)
-data/
+/data/
 eval/locked/
+!eval/data/
 *.dcm
 *.wav
 *.mp3

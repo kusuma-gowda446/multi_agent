@@ -93,16 +93,18 @@ class GraphClient:
         before_dump = finding.model_dump()
         if edited:
             finding = edited
+            finding.confirmation.status = "edited"
         else:
             finding.confirmation.status = "confirmed"
-            finding.confirmation.by = by
-            finding.confirmation.at = self.clock.iso_now()
-            # Upgrade tier from T6 if confirmed
-            if finding.trust_tier == TrustTier.T6:
-                if finding.provenance.source_type == "lab_pdf":
-                    finding.trust_tier = TrustTier.T4
-                else:
-                    finding.trust_tier = TrustTier.T1
+
+        finding.confirmation.by = by
+        finding.confirmation.at = self.clock.iso_now()
+        # Upgrade tier from T6 if confirmed or edited by clinician
+        if finding.trust_tier == TrustTier.T6:
+            if finding.provenance.source_type == "lab_pdf":
+                finding.trust_tier = TrustTier.T4
+            else:
+                finding.trust_tier = TrustTier.T1
 
         self.storage.findings[finding_id] = finding
         self._record_event(

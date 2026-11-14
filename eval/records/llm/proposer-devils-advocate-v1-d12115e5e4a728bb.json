@@ -56,7 +56,7 @@
     "alternative_candidates": [],
     "claims": []
   },
-  "tokens_in": 532,
+  "tokens_in": 533,
   "tokens_out": 11,
-  "latency_ms": 2
+  "latency_ms": 3
 }

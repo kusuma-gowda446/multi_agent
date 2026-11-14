@@ -37,7 +37,7 @@
     "candidates": [],
     "claims": []
   },
-  "tokens_in": 557,
+  "tokens_in": 558,
   "tokens_out": 8,
-  "latency_ms": 2
+  "latency_ms": 3
 }

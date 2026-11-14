@@ -1,0 +1,49 @@
+version: "drugs-0.1"
+drugs:
+  - generic_name: "Phenytoin"
+    brand_names: ["Eptoin", "Dilantin"]
+    class: "Anticonvulsant"
+    causes_drug_fever: true
+    reaction_pattern: "DRESS syndrome (Drug Rash with Eosinophilia and Systemic Symptoms) with high fever, rash, lymphadenopathy"
+    typical_latency_days: {min: 14, max: 56}
+    sources: ["WHO Collaborating Centre for International Drug Monitoring", "Harrison's Internal Medicine 21st ed"]
+
+  - generic_name: "Carbamazepine"
+    brand_names: ["Tegretol", "Mazetol"]
+    class: "Anticonvulsant"
+    causes_drug_fever: true
+    reaction_pattern: "Drug-induced fever and hypersensitivity syndrome"
+    typical_latency_days: {min: 14, max: 42}
+    sources: ["ICMR National Formulary of India"]
+
+  - generic_name: "Amoxicillin-Clavulanate"
+    brand_names: ["Augmentin", "Clavam", "Moxikind-CV"]
+    class: "Beta-lactam antibiotic"
+    causes_drug_fever: true
+    reaction_pattern: "Immune-complex mediated drug fever, typically occurring after 7-10 days of therapy"
+    typical_latency_days: {min: 7, max: 21}
+    sources: ["British National Formulary 84"]
+
+  - generic_name: "Cotrimoxazole"
+    brand_names: ["Bactrim", "Septran"]
+    class: "Sulfonamide antibiotic"
+    causes_drug_fever: true
+    reaction_pattern: "Sulfonamide hypersensitivity fever with morbilliform eruption"
+    typical_latency_days: {min: 7, max: 14}
+    sources: ["ICMR Guidelines on Antimicrobial Use"]
+
+  - generic_name: "Allopurinol"
+    brand_names: ["Zyloric"]
+    class: "Xanthine oxidase inhibitor"
+    causes_drug_fever: true
+    reaction_pattern: "Allopurinol hypersensitivity syndrome with persistent fever, hepatitis, and eosinophilia"
+    typical_latency_days: {min: 14, max: 60}
+    sources: ["Indian Rheumatology Association Clinical Guidelines"]
+
+  - generic_name: "Paracetamol"
+    brand_names: ["Dolo", "Calpol", "Crocin", "Pacimol"]
+    class: "Analgesic-antipyretic"
+    causes_drug_fever: false
+    reaction_pattern: "Antipyretic therapy; rare idiosyncratic drug fever"
+    typical_latency_days: {min: 1, max: 7}
+    sources: ["Indian Pharmacopoeia 2022"]

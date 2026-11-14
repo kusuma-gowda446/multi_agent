@@ -1,0 +1,54 @@
+{
+  "benchmark_name": "Local Fever Cases Ingestion Evaluation",
+  "total_cases": 5,
+  "extraction_precision": 0.6875,
+  "extraction_recall": 0.6875,
+  "extraction_f1": 0.6875,
+  "span_grounding_rate": 1.0,
+  "critical_value_miss_rate": 0.0,
+  "avg_confirmation_burden": 6.4,
+  "case_results": [
+    {
+      "case_id": "local-fever-001",
+      "ground_truth": "Dengue",
+      "extracted_count": 8,
+      "expected_count": 8,
+      "true_positives": 5,
+      "critical_values": []
+    },
+    {
+      "case_id": "local-fever-002",
+      "ground_truth": "Scrub typhus",
+      "extracted_count": 7,
+      "expected_count": 6,
+      "true_positives": 5,
+      "critical_values": []
+    },
+    {
+      "case_id": "local-fever-003",
+      "ground_truth": "Leptospirosis",
+      "extracted_count": 6,
+      "expected_count": 6,
+      "true_positives": 4,
+      "critical_values": []
+    },
+    {
+      "case_id": "local-fever-004",
+      "ground_truth": "Severe malaria",
+      "extracted_count": 6,
+      "expected_count": 6,
+      "true_positives": 5,
+      "critical_values": [
+        "Hemoglobin (5.4 g/dL)"
+      ]
+    },
+    {
+      "case_id": "local-fever-005",
+      "ground_truth": "Acute pyelonephritis",
+      "extracted_count": 5,
+      "expected_count": 6,
+      "true_positives": 3,
+      "critical_values": []
+    }
+  ]
+}

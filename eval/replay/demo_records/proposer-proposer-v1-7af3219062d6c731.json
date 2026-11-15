@@ -1,0 +1,161 @@
+{
+  "cache_key": "proposer-proposer-v1-7af3219062d6c731",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "proposer:v1",
+  "inputs": {
+    "context": {
+      "age": 24,
+      "sex": "female",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 2,
+      "occupation": null
+    },
+    "confirmed_findings": [
+      {
+        "id": "f-0001",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Chill",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0003",
+        "display": "Dysuria",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0004",
+        "display": "Flank pain",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0005",
+        "display": "Costovertebral angle tenderness",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0006",
+        "display": "Skin rash",
+        "assertion": "absent",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0007",
+        "display": "Joint pain",
+        "assertion": "absent",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0008",
+        "display": "Jaundice",
+        "assertion": "absent",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0001",
+        "display": "Leukocytes",
+        "assertion": "present",
+        "value": 16.4,
+        "unit": "10*3/uL"
+      },
+      {
+        "id": "f-lab-0002",
+        "display": "Creatinine",
+        "assertion": "present",
+        "value": 1.1,
+        "unit": "mg/dL"
+      }
+    ],
+    "existing_hypotheses": [],
+    "round": 1
+  },
+  "output": {
+    "candidates": [
+      {
+        "name": "Acute Pyelonephritis",
+        "rationale": "The patient presents with fever, chills, dysuria, flank pain, and costovertebral angle tenderness. Elevated leukocytes suggest an inflammatory response consistent with a urinary tract infection that has ascended to the kidneys."
+      },
+      {
+        "name": "Malaria",
+        "rationale": "Given the monsoon season in South India, malaria is a potential diagnosis. The patient presents with acute fever and chills, which are classic symptoms of this disease. However, the absence of skin rash or jaundice makes it less likely."
+      },
+      {
+        "name": "Typhoid Fever",
+        "rationale": "The presence of fever and leukocytosis in a young adult from South India during monsoon season suggests typhoid fever as a possible diagnosis. The absence of rash and joint pain does not rule out the disease, but it is less likely."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0001",
+        "hypothesis_name": "Acute Pyelonephritis",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom of acute pyelonephritis."
+      },
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Acute Pyelonephritis",
+        "proposed_relation": "supports",
+        "reason": "Chills are often associated with the inflammatory response in acute pyelonephritis."
+      },
+      {
+        "finding_id": "f-0003",
+        "hypothesis_name": "Acute Pyelonephritis",
+        "proposed_relation": "supports",
+        "reason": "Dysuria is a typical symptom of urinary tract infections, including pyelonephritis."
+      },
+      {
+        "finding_id": "f-0004",
+        "hypothesis_name": "Acute Pyelonephritis",
+        "proposed_relation": "supports",
+        "reason": "Flank pain is a common symptom of acute pyelonephritis due to inflammation in the kidney."
+      },
+      {
+        "finding_id": "f-0005",
+        "hypothesis_name": "Acute Pyelonephritis",
+        "proposed_relation": "supports",
+        "reason": "Costovertebral angle tenderness is indicative of renal involvement, consistent with acute pyelonephritis."
+      },
+      {
+        "finding_id": "f-0006",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "refutes",
+        "reason": "The absence of a skin rash makes malaria less likely as the sole diagnosis."
+      },
+      {
+        "finding_id": "f-lab-0001",
+        "hypothesis_name": "Acute Pyelonephritis",
+        "proposed_relation": "supports",
+        "reason": "Elevated leukocytes suggest an inflammatory response, which is consistent with acute pyelonephritis."
+      },
+      {
+        "finding_id": "f-lab-0002",
+        "hypothesis_name": "Acute Pyelonephritis",
+        "proposed_relation": "supports",
+        "reason": "Elevated creatinine suggests renal involvement, consistent with acute pyelonephritis."
+      }
+    ]
+  },
+  "tokens_in": 1108,
+  "tokens_out": 745,
+  "latency_ms": 28122
+}

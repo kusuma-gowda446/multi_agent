@@ -60,7 +60,7 @@
 
 - id: lr-0045
   disease: {system: SNOMED-CT, code: "38362002", display: "Dengue"}
-  finding: {system: LOINC, code: "29463-7", display: "Dengue NS1 positive"}
+  finding: {system: LOCAL, code: "loc-dengue-ns1", display: "Dengue NS1 positive"}
   finding_group: null
   is_group_combined: false
   lr_positive: 20.0
@@ -182,7 +182,7 @@
 
 - id: lr-0055
   disease: {system: SNOMED-CT, code: "40468003", display: "Leptospirosis"}
-  finding: {system: LOINC, code: "2160-0", display: "Elevated creatinine"}
+  finding: {system: LOCAL, code: "derived:elevated-creatinine", display: "Elevated creatinine"}
   finding_group: null
   is_group_combined: false
   lr_positive: 3.2
@@ -227,7 +227,7 @@
 
 - id: lr-0073
   disease: {system: SNOMED-CT, code: "61462000", display: "Severe malaria"}
-  finding: {system: LOINC, code: "718-7", display: "Severe anemia"}
+  finding: {system: LOCAL, code: "derived:severe-anemia", display: "Severe anemia"}
   finding_group: null
   is_group_combined: false
   lr_positive: 3.5

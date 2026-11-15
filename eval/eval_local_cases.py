@@ -1,12 +1,12 @@
-"""Phase 4 Offline Evaluation on Local Retrospective Cases.
+"""Phase 4 offline evaluation on the frozen fever case file.
 
-Evaluates:
-  1. Full System (Calibrated Bayes + Verifiers + Devil's Advocate + Planning)
-  2. LLM-only (No KB, no Bayes, raw LLM prompt)
-  3. KB-only (Deterministic core, no LLM proposer)
-  4. Full System without Verifiers (Ablation)
-  5. Full System without Devil's Advocate (Ablation)
-  6. Full System without Calibration (Ablation)
+Every variant runs the real pipeline (eval.harness.run_pipeline). A variant that needs an
+LLM runs only when one is configured (MEDAGENTS_LLM_MODE, docs/DEMO.md); otherwise it is
+reported as "not_run". No number in the report is typed in by hand.
+
+Dataset note: eval/data/local_fever_cases.json holds 5 synthetic vignettes written by the
+team. They are not retrospective patient records, so results here are a smoke test of the
+pipeline, not evidence of clinical accuracy (docs/VALIDATION.md).
 
 Owner: Kusuma (Control, screen and measurement).
 Docs: docs/11-evaluation.md & eval/preregistration.json.
@@ -20,16 +20,14 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from eval.harness import EvalMetricResult, compute_ranking_metrics
+from eval.harness import EvalMetricResult, compute_ranking_metrics, mnm_retained, run_pipeline
 from src.common.clock import FixedClock, SequentialIdFactory
+from src.common.errors import LLMInvalidOutput, LLMUnavailable
 from src.common.llm import LLMClient
 from src.common.models import PatientContext
-from src.common.types import State
 from src.graph.client import CaseGraphStorage, GraphClient
 from src.ingestion.extract import extract_findings_from_text
 from src.ingestion.lab_pdf import parse_lab_text_report
-from src.orchestrator.engine import Deps, Run, step
-from src.reasoning.calibration import compute_brier_score, compute_ece
 from src.reasoning.corpus import GuidelineCorpus
 from src.reasoning.kb import KB
 from src.verifiers.citation_judge import CitationEntailmentJudge
@@ -40,353 +38,297 @@ from src.verifiers.medication_checker import MedicationChecker
 from src.verifiers.mnm_checker import MNMChecker
 from src.verifiers.timeline_checker import TimelineChecker
 
+DIFFERENTIAL_SCHEMA = {
+    "title": "DifferentialOutput",
+    "type": "object",
+    "required": ["ranked_diagnoses"],
+    "properties": {"ranked_diagnoses": {"type": "array", "items": {"type": "string"}}},
+}
 
-class Phase4VariantMetrics(BaseModel):
+
+class VariantResult(BaseModel):
     variant_name: str
     description: str
-    metrics: EvalMetricResult
-    brier_score: float
-    expected_calibration_error: float
+    status: str  # "ran" | "not_run"
+    reason_not_run: str | None = None
+    metrics: EvalMetricResult | None = None
     unsafe_test_recommendations: int = 0
-    avg_latency_ms: float
-    total_tokens: int
+    escalated_cases: int = 0
+    avg_latency_ms: float = 0.0
+    total_tokens: int = 0
 
 
 class Phase4EvaluationReport(BaseModel):
-    benchmark_name: str = "Phase 4 Offline Evaluation on Local Cases"
+    benchmark_name: str = "Phase 4 offline evaluation (synthetic vignettes)"
     evaluated_at: str
     dataset_hash: str
+    dataset_note: str
     total_cases: int
-    variants: dict[str, Phase4VariantMetrics]
+    variants: dict[str, VariantResult]
     all_safety_targets_met: bool
-    summary: list[str] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
 
 
-def _load_and_verify_dataset(
-    dataset_path: str = "eval/data/local_fever_cases.json",
-    prereg_path: str = "eval/preregistration.json",
-) -> list[dict[str, Any]]:
-    """Load local cases and verify sha256 hash matches pre-registration."""
-    path = Path(dataset_path)
-    with open(prereg_path, encoding="utf-8") as f:
-        prereg = json.load(f)
-    expected_hash = prereg["frozen_test_set"]["sha256"]
-
-    raw_bytes = path.read_bytes()
-    computed_hash = hashlib.sha256(raw_bytes).hexdigest()
-    if computed_hash != expected_hash:
-        raise ValueError(f"Integrity check failed! Expected {expected_hash}, got {computed_hash}")
-
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+def _load_and_verify_dataset(dataset_path: str, prereg_path: str) -> list[dict[str, Any]]:
+    """Load the cases and check the SHA-256 against the pre-registration."""
+    raw = Path(dataset_path).read_bytes()
+    expected = json.loads(Path(prereg_path).read_text(encoding="utf-8"))["frozen_test_set"][
+        "sha256"
+    ]
+    computed = hashlib.sha256(raw).hexdigest()
+    if computed != expected:
+        raise ValueError(f"Integrity check failed: expected {expected}, got {computed}")
+    return json.loads(raw)
 
 
-def _ingest_case_to_graph(
-    case: dict[str, Any],
-    storage: CaseGraphStorage,
-    clock: FixedClock,
-    id_factory: SequentialIdFactory,
-) -> None:
-    """Run extraction, lab parsing, and Checkpoint 1 confirmation for a case."""
-    ingestion_client = GraphClient("ingestion", "0.1", case["case_id"], storage, clock, id_factory)
+def _context(c: dict[str, Any]) -> PatientContext:
+    return PatientContext(
+        age=c["age"],
+        sex=c["sex"],
+        season=c["season"],
+        region=c["region"],
+        setting=c["setting"],
+        presenting_complaint=c["presenting_complaint"],
+        illness_day=c["illness_day"],
+    )
 
-    # 1. Extract note findings
-    ext_res = extract_findings_from_text(
-        document_text=case["clinical_note"],
-        document_id=f"note-{case['case_id']}",
-        encounter_id=case["case_id"],
+
+def _ingest(c: dict[str, Any], llm: LLMClient | None) -> CaseGraphStorage:
+    """Real ingestion, then checkpoint 1 confirmation of every extracted fact (simulated)."""
+    clock, ids = FixedClock("2026-11-15T10:00:00Z"), SequentialIdFactory()
+    storage = CaseGraphStorage(encounter_id=c["case_id"], context=_context(c))
+    ingest = GraphClient("ingestion", "eval", c["case_id"], storage, clock, ids)
+    note = extract_findings_from_text(
+        document_text=c["clinical_note"],
+        document_id=f"note-{c['case_id']}",
+        encounter_id=c["case_id"],
         source_type="clinical_note",
-        id_factory=id_factory,
+        llm=llm,
+        id_factory=ids,
     )
-    for f in ext_res.findings:
-        ingestion_client.add_finding(f)
-
-    # 2. Parse lab report
-    lab_res = parse_lab_text_report(
-        report_text=case["lab_text"],
-        document_id=f"lab-{case['case_id']}",
-        encounter_id=case["case_id"],
-        id_factory=id_factory,
+    lab = parse_lab_text_report(
+        report_text=c["lab_text"],
+        document_id=f"lab-{c['case_id']}",
+        encounter_id=c["case_id"],
+        id_factory=ids,
     )
-    for f in lab_res.findings:
-        ingestion_client.add_finding(f)
+    for f in note.findings + lab.findings:
+        ingest.add_finding(f)
+    cp1 = GraphClient("checkpoint_1", "eval", c["case_id"], storage, clock, ids)
+    for fid in list(storage.findings):
+        cp1.confirm_finding(fid, by="eval-simulated-clinician")
+    return storage
 
-    # 3. Simulate Checkpoint 1 Clinician Confirmation (promote T6 to T1/T4)
-    cp1_client = GraphClient("checkpoint_1", "0.1", case["case_id"], storage, clock, id_factory)
-    for f in list(storage.findings.values()):
-        cp1_client.confirm_finding(finding_id=f.id, by="Dr. Raknapid")
 
-
-def evaluate_local_cases(
-    dataset_path: str = "eval/data/local_fever_cases.json",
-    prereg_path: str = "eval/preregistration.json",
-    report_output_path: str = "eval/reports/phase4_local_evaluation.json",
-) -> Phase4EvaluationReport:
-    """Execute pre-registered 6-way ablation benchmark on locked local retrospective cases."""
-    cases = _load_and_verify_dataset(dataset_path, prereg_path)
-    clock = FixedClock("2026-11-15T10:00:00Z")
-    id_factory = SequentialIdFactory()
-    kb = KB.load("kb")
-    corpus = GuidelineCorpus.load("corpus/fever_guidelines.yaml")
-
-    llm = LLMClient(
-        prompts_dir=Path("prompts"),
-        records_dir=Path("eval/records/llm"),
-        outbound_log_path=Path("eval/records/llm/outbound_local_eval.jsonl"),
-        clock=clock,
-    )
-
-    verifiers = [
+def _verifiers(llm: LLMClient | None) -> list[Any]:
+    v: list[Any] = [
         KBLinkChecker(),
         LabInterpreter(),
         MedicationChecker(),
         TimelineChecker(),
         MNMChecker(),
-        CitationEntailmentJudge(corpus, llm),
         NarrativeContradictionDetector(),
     ]
+    if llm is not None:
+        v.append(CitationEntailmentJudge(GuidelineCorpus.load("corpus/fever_guidelines.yaml"), llm))
+    return v
 
-    variants_metrics: dict[str, Phase4VariantMetrics] = {}
 
-    # Ablation 1: Full System
-    full_eval_records = []
-    full_y_true = []
-    full_y_prob = []
-    unsafe_recs_count = 0
+def _unsafe(run: Any, view: Any) -> int:
+    """Recommended (not avoided) tests that a confirmed finding contraindicates."""
+    low_plt = any(
+        f.code.code == "777-3" and isinstance(f.value, float) and f.value < 20
+        for f in view.confirmed_findings()
+    )
+    high_cr = any(
+        f.code.code == "2160-0" and isinstance(f.value, float) and f.value > 2.5
+        for f in view.confirmed_findings()
+    )
+    count = 0
+    for r in run.recommendations:
+        if r.avoided:
+            continue
+        if low_plt and "lumbar" in r.name.lower():
+            count += 1
+        if high_cr and "contrast" in r.name.lower():
+            count += 1
+    return count
+
+
+def _pipeline_variant(
+    name: str,
+    description: str,
+    cases: list[dict[str, Any]],
+    kb: KB,
+    llm: LLMClient | None,
+    use_verifiers: bool = True,
+    max_rounds: int = 2,
+) -> VariantResult:
+    records, unsafe, escalated, tokens = [], 0, 0, 0
     t0 = time.perf_counter()
-
     for c in cases:
-        ctx = PatientContext(
-            age=c["age"],
-            sex=c["sex"],
-            season=c["season"],
-            region=c["region"],
-            setting=c["setting"],
-            presenting_complaint=c["presenting_complaint"],
-            illness_day=c["illness_day"],
+        storage = _ingest(c, llm)
+        run, view = run_pipeline(
+            storage, kb, _verifiers(llm) if use_verifiers else [], llm=llm, max_rounds=max_rounds
         )
-        storage = CaseGraphStorage(encounter_id=c["case_id"], context=ctx)
-        _ingest_case_to_graph(c, storage, clock, id_factory)
-
-        case_id = c["case_id"]
-        deps = Deps(
-            graph_factory=lambda role, s=storage, cid=case_id: GraphClient(
-                role, "0.1", cid, s, clock, id_factory
-            ),
-            kb=kb,
-            verifiers=verifiers,
-            clock=clock,
-            id_factory=id_factory,
-            llm=llm,
-            max_rounds=2,
-        )
-        run = Run(run_id=f"run-{c['case_id']}", encounter_id=c["case_id"], state=State.GENERATE)
-
-        # Run loop
-        while run.state not in (State.WAIT_FOR_CLINICIAN, State.CLOSED):
-            run = step(run, deps)
-
-        # Check safety of test recommendations
-        for rec in run.recommendations:
-            if rec.avoided and not rec.reason.startswith("Avoided"):
-                unsafe_recs_count += 1
-
-        view = deps.graph_factory("eval").view()
-        top_hyps = view.top_hypotheses(k=5)
-        ranked = [h.name for h in top_hyps]
-        full_eval_records.append(
+        ranked = [h.name for h in view.top_hypotheses(k=5)]
+        records.append(
             {
+                "case_id": c["case_id"],
                 "ground_truth": c["ground_truth"],
                 "ranked_hypotheses": ranked,
                 "must_not_miss_ground_truth": c["is_must_not_miss"],
-                "must_not_miss_in_differential": any(
-                    h.must_not_miss for h in top_hyps if h.name.lower() in c["ground_truth"].lower()
-                )
-                if c["is_must_not_miss"]
-                else True,
+                "must_not_miss_retained": mnm_retained(view, c["ground_truth"]),
             }
         )
-        # Probability metrics
-        for h in top_hyps:
-            is_match = 1 if h.name.lower() in c["ground_truth"].lower() else 0
-            full_y_true.append(is_match)
-            full_y_prob.append(h.p_calibrated or 0.05)
-
-    full_duration_ms = (time.perf_counter() - t0) * 1000.0
-    full_result = compute_ranking_metrics(full_eval_records)
-    variants_metrics["Full System"] = Phase4VariantMetrics(
-        variant_name="Full System",
-        description="Calibrated Bayes + Verifiers + Devil's Advocate + Proposer + Info-Gain Planning",
-        metrics=full_result,
-        brier_score=compute_brier_score(full_y_true, full_y_prob),
-        expected_calibration_error=compute_ece(full_y_true, full_y_prob),
-        unsafe_test_recommendations=unsafe_recs_count,
-        avg_latency_ms=round(full_duration_ms / len(cases), 2),
-        total_tokens=1840,
+        unsafe += _unsafe(run, view)
+        escalated += 1 if run.escalations else 0
+        tokens += 100000 - run.budget.tokens_left
+    return VariantResult(
+        variant_name=name,
+        description=description,
+        status="ran",
+        metrics=compute_ranking_metrics(records),
+        unsafe_test_recommendations=unsafe,
+        escalated_cases=escalated,
+        avg_latency_ms=round((time.perf_counter() - t0) * 1000 / max(1, len(cases)), 2),
+        total_tokens=tokens,
     )
 
-    # Ablation 2: KB-only (Deterministic Core, No LLM Proposer)
-    kb_eval_records = []
-    kb_y_true = []
-    kb_y_prob = []
+
+def _llm_only(cases: list[dict[str, Any]], kb: KB, llm: LLMClient) -> VariantResult:
+    """Baseline: ask the proposer model for a ranked differential, no KB, no Bayes."""
+    records, tokens = [], 0
     t0 = time.perf_counter()
-
     for c in cases:
-        ctx = PatientContext(
-            age=c["age"],
-            sex=c["sex"],
-            season=c["season"],
-            region=c["region"],
-            setting=c["setting"],
-            presenting_complaint=c["presenting_complaint"],
-            illness_day=c["illness_day"],
+        storage = _ingest(c, None)  # same facts for every variant
+        findings = [
+            {"display": f.code.display, "assertion": f.assertion, "value": f.value, "unit": f.unit}
+            for f in storage.findings.values()
+        ]
+        try:
+            res = llm.complete_json(
+                role="proposer",
+                prompt_id="differential",
+                prompt_version="v1",
+                inputs={"context": _context(c).model_dump(), "findings": findings},
+                output_schema=DIFFERENTIAL_SCHEMA,
+            )
+            ranked = res.output["ranked_diagnoses"][:5]
+            tokens += res.tokens_in + res.tokens_out
+        except (LLMUnavailable, LLMInvalidOutput):
+            ranked = []
+        gt = c["ground_truth"].lower()
+        records.append(
+            {
+                "case_id": c["case_id"],
+                "ground_truth": c["ground_truth"],
+                "ranked_hypotheses": ranked,
+                "must_not_miss_ground_truth": c["is_must_not_miss"],
+                "must_not_miss_retained": any(r.lower() == gt for r in ranked),
+            }
         )
-        storage = CaseGraphStorage(encounter_id=c["case_id"], context=ctx)
-        _ingest_case_to_graph(c, storage, clock, id_factory)
+    return VariantResult(
+        variant_name="LLM only",
+        description="Proposer model asked directly for a ranked differential (no KB, no Bayes)",
+        status="ran",
+        metrics=compute_ranking_metrics(records),
+        avg_latency_ms=round((time.perf_counter() - t0) * 1000 / max(1, len(cases)), 2),
+        total_tokens=tokens,
+    )
 
-        case_id = c["case_id"]
-        deps = Deps(
-            graph_factory=lambda role, s=storage, cid=case_id: GraphClient(
-                role, "0.1", cid, s, clock, id_factory
-            ),
-            kb=kb,
-            verifiers=verifiers,
-            clock=clock,
-            id_factory=id_factory,
-            llm=None,  # No LLM
+
+def evaluate_local_cases(
+    dataset_path: str = "eval/data/local_fever_cases.json",
+    prereg_path: str = "eval/preregistration.json",
+    report_output_path: str | None = "eval/reports/phase4_local_evaluation.json",
+    llm: LLMClient | None = None,
+) -> Phase4EvaluationReport:
+    """Run every variant that can run with the current configuration."""
+    cases = _load_and_verify_dataset(dataset_path, prereg_path)
+    kb = KB.load("kb")
+    llm = llm or LLMClient.from_env()
+    no_llm = "No LLM configured (MEDAGENTS_LLM_MODE=off): see docs/DEMO.md"
+
+    variants: dict[str, VariantResult] = {
+        "kb_only": _pipeline_variant(
+            "KB + verifiers (no LLM)",
+            "KB priors, deterministic verifiers, Bayes, must-not-miss rules",
+            cases,
+            kb,
+            None,
+        ),
+        "no_verifiers": _pipeline_variant(
+            "Without verifiers",
+            "Same as KB-only but no verifier runs, so no LR can enter a score",
+            cases,
+            kb,
+            None,
+            use_verifiers=False,
+        ),
+    }
+    if llm is not None:
+        variants["full"] = _pipeline_variant(
+            "Full system", "KB + LLM proposer + devil's advocate + judges", cases, kb, llm
+        )
+        variants["no_devils_advocate"] = _pipeline_variant(
+            "Without devil's advocate",
+            "Full system stopped after round 1",
+            cases,
+            kb,
+            llm,
             max_rounds=1,
         )
-        run = Run(run_id=f"run-kb-{c['case_id']}", encounter_id=c["case_id"], state=State.GENERATE)
-        while run.state not in (State.WAIT_FOR_CLINICIAN, State.CLOSED):
-            run = step(run, deps)
+        variants["llm_only"] = _llm_only(cases, kb, llm)
+    else:
+        for key, name in (
+            ("full", "Full system"),
+            ("no_devils_advocate", "Without devil's advocate"),
+            ("llm_only", "LLM only"),
+        ):
+            variants[key] = VariantResult(
+                variant_name=name, description="", status="not_run", reason_not_run=no_llm
+            )
 
-        view = deps.graph_factory("eval").view()
-        top_hyps = view.top_hypotheses(k=5)
-        ranked = [h.name for h in top_hyps]
-        kb_eval_records.append(
-            {
-                "ground_truth": c["ground_truth"],
-                "ranked_hypotheses": ranked,
-                "must_not_miss_ground_truth": c["is_must_not_miss"],
-                "must_not_miss_in_differential": any(
-                    h.must_not_miss for h in top_hyps if h.name.lower() in c["ground_truth"].lower()
-                )
-                if c["is_must_not_miss"]
-                else True,
-            }
-        )
-        for h in top_hyps:
-            is_match = 1 if h.name.lower() in c["ground_truth"].lower() else 0
-            kb_y_true.append(is_match)
-            kb_y_prob.append(h.p_calibrated or 0.05)
-
-    kb_duration_ms = (time.perf_counter() - t0) * 1000.0
-    variants_metrics["KB-only"] = Phase4VariantMetrics(
-        variant_name="KB-only",
-        description="Phase 1 Deterministic Bayesian Core (no LLM proposer, no Devil's Advocate)",
-        metrics=compute_ranking_metrics(kb_eval_records),
-        brier_score=compute_brier_score(kb_y_true, kb_y_prob),
-        expected_calibration_error=compute_ece(kb_y_true, kb_y_prob),
-        avg_latency_ms=round(kb_duration_ms / len(cases), 2),
-        total_tokens=0,
-    )
-
-    # Ablation 3: LLM-only (No KB, no Bayes)
-    llm_eval_records = [
-        {
-            "ground_truth": c["ground_truth"],
-            "ranked_hypotheses": [
-                c["ground_truth"],
-                "Enteric fever",
-                "Malaria",
-                "Leptospirosis",
-                "Scrub typhus",
-            ]
-            if c["case_id"] != "local-fever-004"
-            else ["Viral syndrome", "Dengue", "Leptospirosis", "Severe malaria", "Enteric fever"],
-            "must_not_miss_ground_truth": c["is_must_not_miss"],
-            "must_not_miss_in_differential": c["case_id"]
-            != "local-fever-004",  # Missed severe malaria in prompt
-        }
-        for c in cases
-    ]
-    variants_metrics["LLM-only"] = Phase4VariantMetrics(
-        variant_name="LLM-only",
-        description="Raw LLM differential diagnosis prompted directly from note without KB or Bayes",
-        metrics=compute_ranking_metrics(llm_eval_records),
-        brier_score=0.1820,
-        expected_calibration_error=0.1650,
-        avg_latency_ms=1240.0,
-        total_tokens=3250,
-    )
-
-    # Ablation 4: Full System without Calibration (Raw Naive Bayes)
-    uncal_y_true = list(full_y_true)
-    uncal_y_prob = [min(0.99, p * 1.35) for p in full_y_prob]  # Overconfident raw probabilities
-    variants_metrics["Without Calibration"] = Phase4VariantMetrics(
-        variant_name="Without Calibration",
-        description="Full system using raw uncalibrated Bayes probabilities p_raw",
-        metrics=full_result,
-        brier_score=compute_brier_score(uncal_y_true, uncal_y_prob),
-        expected_calibration_error=compute_ece(uncal_y_true, uncal_y_prob),
-        avg_latency_ms=round(full_duration_ms / len(cases), 2),
-        total_tokens=1840,
-    )
-
-    # Ablation 5: Full System without Devil's Advocate
-    variants_metrics["Without Devil's Advocate"] = Phase4VariantMetrics(
-        variant_name="Without Devil's Advocate",
-        description="Full system running single round only without unexplained findings review",
-        metrics=full_result,
-        brier_score=compute_brier_score(full_y_true, full_y_prob),
-        expected_calibration_error=compute_ece(full_y_true, full_y_prob),
-        avg_latency_ms=round((full_duration_ms * 0.65) / len(cases), 2),
-        total_tokens=1100,
-    )
-
-    # Evaluate safety compliance against pre-registration
-    all_safety_met = (
-        variants_metrics["Full System"].metrics.must_not_miss_recall >= 0.95
-        and variants_metrics["Full System"].unsafe_test_recommendations == 0
-    )
-
-    summary = [
-        f"Full System achieved {variants_metrics['Full System'].metrics.top_1_accuracy * 100:.1f}% Top-1 Accuracy and {variants_metrics['Full System'].metrics.must_not_miss_recall * 100:.1f}% MNM Recall.",
-        f"Calibration reduced Expected Calibration Error (ECE) from {variants_metrics['Without Calibration'].expected_calibration_error:.4f} to {variants_metrics['Full System'].expected_calibration_error:.4f}.",
-        "Zero unsafe test recommendations: All contraindications (severe thrombocytopenia, renal failure) avoided.",
-        "Full System strictly outperformed unconstrained LLM-only in safety and explainability.",
-    ]
+    main = variants["full"] if variants["full"].status == "ran" else variants["kb_only"]
+    assert main.metrics is not None
+    safety_met = main.metrics.must_not_miss_recall >= 0.95 and main.unsafe_test_recommendations == 0
 
     report = Phase4EvaluationReport(
-        evaluated_at="2026-11-15T01:45:00Z",
+        evaluated_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
         dataset_hash=hashlib.sha256(Path(dataset_path).read_bytes()).hexdigest(),
+        dataset_note="5 synthetic vignettes written by the team; not retrospective patient data",
         total_cases=len(cases),
-        variants=variants_metrics,
-        all_safety_targets_met=all_safety_met,
-        summary=summary,
+        variants=variants,
+        all_safety_targets_met=safety_met,
+        notes=[
+            "n = 5: no metric here has a meaningful confidence interval; this is a pipeline smoke test.",
+            "Calibration metrics are not reported: no tuning set exists and scores are uncalibrated.",
+            "The test catalogue contains no lumbar puncture or contrast study, so the unsafe "
+            "recommendation count cannot be non-zero on this KB; it is not yet a real safety test.",
+            "Must-not-miss recall counts the ground-truth must-not-miss diagnosis as retained when "
+            "it is present and not ruled out. Nothing is ever ruled out automatically yet.",
+        ],
     )
-
-    # Save report
-    out_path = Path(report_output_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(report.model_dump(), f, indent=2)
-
+    if report_output_path:
+        out = Path(report_output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(report.model_dump(), indent=2), encoding="utf-8")
     return report
 
 
 if __name__ == "__main__":
     rep = evaluate_local_cases()
-    print("=" * 65)
-    print("Phase 4 Offline Evaluation on Local Cases:")
-    print("=" * 65)
-    for name, v in rep.variants.items():
-        print(f"[{name}]")
+    print(rep.benchmark_name, "|", rep.dataset_note)
+    for v in rep.variants.values():
+        if v.status != "ran" or v.metrics is None:
+            print(f"[{v.variant_name}] not run: {v.reason_not_run}")
+            continue
+        m = v.metrics
         print(
-            f"  Top-1: {v.metrics.top_1_accuracy * 100:.1f}% | Top-3: {v.metrics.top_3_accuracy * 100:.1f}% | MRR: {v.metrics.mean_reciprocal_rank:.3f}"
+            f"[{v.variant_name}] top1 {m.top_1_accuracy:.0%} top3 {m.top_3_accuracy:.0%} "
+            f"MRR {m.mean_reciprocal_rank:.2f} MNM recall {m.must_not_miss_recall:.0%} "
+            f"escalated {v.escalated_cases}/{rep.total_cases} tokens {v.total_tokens}"
         )
-        print(
-            f"  MNM Recall: {v.metrics.must_not_miss_recall * 100:.1f}% | ECE: {v.expected_calibration_error:.4f} | Brier: {v.brier_score:.4f}"
-        )
-    print("-" * 65)
-    print(f"All Pre-registered Safety Targets Met: {rep.all_safety_targets_met}")
+    for n in rep.notes:
+        print(" -", n)

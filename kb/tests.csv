@@ -1,5 +1,5 @@
 test_code,test_name,target_disease,sensitivity,specificity,cost_inr,invasiveness,turnaround_hours,available_here,source
-29463-7,Dengue NS1 antigen,Dengue,0.80,0.97,450,low,2,yes,WHO Guidelines 2024
+loc-dengue-ns1,Dengue NS1 antigen,Dengue,0.80,0.97,450,low,2,yes,WHO Guidelines 2024
 50328-4,Scrub typhus IgM,Scrub typhus,0.85,0.92,600,low,4,yes,ICMR STW Scrub Typhus 2023
 58756-8,Malaria antigen / smear,Severe malaria,0.95,0.98,200,low,1,yes,NVBDCP Malaria Guidelines 2023
 58410-2,Repeat CBC + haematocrit,Severe dengue,0.90,0.85,150,low,2,yes,WHO Clinical Management 2023

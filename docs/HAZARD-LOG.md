@@ -60,6 +60,25 @@ Probability is usually **unknown** before testing. Write `TBD`, and fill it in f
 | H-017 | Privacy breach | Data leaves the boundary; logs with patient text; access too wide | Harm to patients, legal penalties | S4 | TBD | Models inside the boundary; access control; encryption; audit ([03](03-privacy-security.md)) | Privacy checklist; de-identification recall; log scans | TBD | Poojitha | open |
 | H-018 | System unavailable or partial | Model server down; budget exceeded | Workflow disruption | S2 | TBD | Support only; "partial analysis" label; fallbacks ([ARCHITECTURE](ARCHITECTURE.md) 8) | Failure-mode tests in the regression suite | TBD | Kusuma | open |
 
+
+### Validation notes (Phases 0 to 4)
+
+These defects were found and corrected in [VALIDATION.md](VALIDATION.md). Each has a test in
+`tests/test_validation_fixes.py`. All hazards stay **open**: a passing test is evidence for a
+control, not closure.
+
+| Hazard | Defect that weakened its control | Test |
+|---|---|---|
+| H-001 | Must-not-miss names matched by substring; recall metric could not fail | V-05, I-02 |
+| H-002 | Red flags and hypotension did not escalate; alert fired on the prior alone | V-04, V-06 |
+| H-004 | Negation scope ran past the sentence | V-07 |
+| H-005 | A normal lab counted as abnormal | V-03 |
+| H-007 | Hand-written calibration map applied as if fitted | I-04 (scores now shown UNCALIBRATED) |
+| H-008 | Wrong or unverified codes and citations in the KB | I-03 (source check still pending) |
+| H-010 | Unsafe test rate is 0 by construction (no invasive tests in the catalogue) | I-06 |
+| H-017 | No guard against external LLM backends | V-09 |
+| H-018 | LLM failure was hidden behind invented placeholder output | V-09 |
+
 ---
 
 ## Adding a row

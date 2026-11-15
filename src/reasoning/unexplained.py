@@ -9,7 +9,7 @@ import logging
 from src.common.clock import IdFactory
 from src.common.errors import LLMInvalidOutput, LLMUnavailable
 from src.common.llm import LLMClient
-from src.common.models import Claim, Finding, Hypothesis
+from src.common.models import Claim, Finding, Hypothesis, hypothesis_id
 from src.common.types import ClaimType, VerdictResult
 from src.graph.models import CaseView
 from src.reasoning.proposer import ProposerResult
@@ -129,7 +129,7 @@ def devils_advocate_round(
     candidates: list[Hypothesis] = []
     for cand in raw.get("alternative_candidates", []):
         cand_name = cand["name"].strip()
-        h_id = f"h-{cand_name.lower().replace(' ', '-')}"
+        h_id = hypothesis_id(cand_name)
         candidates.append(
             Hypothesis(
                 id=h_id,
@@ -145,7 +145,7 @@ def devils_advocate_round(
     claims: list[Claim] = []
     for cl in raw.get("claims", []):
         target_name = cl["hypothesis_name"].strip()
-        h_id = f"h-{target_name.lower().replace(' ', '-')}"
+        h_id = hypothesis_id(target_name)
         claims.append(
             Claim(
                 claim_id=id_factory.new_id("claim-da"),

@@ -1,0 +1,118 @@
+{
+  "cache_key": "proposer-devils-advocate-v1-5b015f463254008b",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "devils-advocate:v1",
+  "inputs": {
+    "context": {
+      "age": 42,
+      "sex": "male",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 6,
+      "occupation": null
+    },
+    "top_hypotheses": [
+      {
+        "name": "Scrub typhus",
+        "band": "HIGH",
+        "p_calibrated": 0.5895196506550219
+      },
+      {
+        "name": "Dengue",
+        "band": "MODERATE",
+        "p_calibrated": 0.4285714285714286
+      },
+      {
+        "name": "Non-specific viral fever",
+        "band": "MODERATE",
+        "p_calibrated": 0.30000000000000004
+      },
+      {
+        "name": "Enteric fever",
+        "band": "LOW",
+        "p_calibrated": 0.12
+      },
+      {
+        "name": "Urinary tract infection",
+        "band": "LOW",
+        "p_calibrated": 0.08000000000000002
+      }
+    ],
+    "unexplained_findings": [
+      {
+        "id": "f-0001",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Headache",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0003",
+        "display": "Severe calf tenderness",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0002",
+        "display": "Bilirubin.total",
+        "assertion": "present",
+        "value": 1.8,
+        "unit": "mg/dL"
+      },
+      {
+        "id": "f-lab-0003",
+        "display": "ALT",
+        "assertion": "present",
+        "value": 85.0,
+        "unit": "U/L"
+      }
+    ],
+    "round": 2
+  },
+  "output": {
+    "alternative_candidates": [
+      {
+        "name": "Leptospirosis",
+        "rationale": "Leptospirosis can present with fever, headache, and severe calf tenderness. It is also known to cause elevated liver enzymes such as bilirubin and ALT."
+      },
+      {
+        "name": "Rickettsial infection (other than Scrub typhus)",
+        "rationale": "Other rickettsial infections can present with fever, headache, and elevated liver enzymes. They are also common in the monsoon season in South India."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0003",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Severe calf tenderness is a known symptom of leptospirosis."
+      },
+      {
+        "finding_id": "f-lab-0002",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Elevated bilirubin levels can be seen in patients with leptospirosis."
+      },
+      {
+        "finding_id": "f-lab-0003",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Elevated ALT levels are consistent with liver involvement in leptospirosis."
+      }
+    ]
+  },
+  "tokens_in": 1055,
+  "tokens_out": 324,
+  "latency_ms": 10669
+}

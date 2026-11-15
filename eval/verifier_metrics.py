@@ -228,7 +228,7 @@ def run_verifier_benchmark(kb_dir: str = "kb") -> VerifierBenchmarkReport:
         claim_id="c-tl-1",
         encounter_id="enc-v-1",
         type=ClaimType.TEST_SAFETY,
-        test_code="29463-7",
+        test_code="loc-dengue-ns1",
         proposed_by="planner",
     )
     v_tl1 = tl_checker.verify(claim_tl_valid, client.view(), kb)
@@ -249,7 +249,7 @@ def run_verifier_benchmark(kb_dir: str = "kb") -> VerifierBenchmarkReport:
         claim_id="c-tl-2",
         encounter_id="enc-v-late",
         type=ClaimType.TEST_SAFETY,
-        test_code="29463-7",
+        test_code="loc-dengue-ns1",
         proposed_by="planner",
     )
     v_tl2 = tl_checker.verify(claim_tl_invalid, client_late.view(), kb)
@@ -267,16 +267,23 @@ def run_verifier_benchmark(kb_dir: str = "kb") -> VerifierBenchmarkReport:
 
     # 5. MustNotMissChecker
     mnm_checker = MNMChecker()
-    # No red flags present in view
+    # No red flag is confirmed for severe dengue: REFUTE (no escalation, not ruled out).
+    # Plain "Dengue" is not on the must-not-miss list: NOT_APPLICABLE.
     claim_mnm = Claim(
         claim_id="c-mnm-1",
         encounter_id="enc-v-1",
         type=ClaimType.MNM_STATUS,
-        hypothesis_id="h-dengue",
+        hypothesis_id="h-severe-dengue",
         proposed_by="orchestrator",
     )
+    claim_not_mnm = claim_mnm.model_copy(
+        update={"claim_id": "c-mnm-2", "hypothesis_id": "h-dengue"}
+    )
     v_mnm = mnm_checker.verify(claim_mnm, client.view(), kb)
-    mnm_correct = v_mnm.result == VerdictResult.SUPPORT
+    v_not = mnm_checker.verify(claim_not_mnm, client.view(), kb)
+    mnm_correct = (
+        v_mnm.result == VerdictResult.REFUTE and v_not.result == VerdictResult.NOT_APPLICABLE
+    )
     results.append(
         VerifierMetric(
             name="MustNotMissChecker",

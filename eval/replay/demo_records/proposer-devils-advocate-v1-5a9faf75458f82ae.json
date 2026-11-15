@@ -1,0 +1,117 @@
+{
+  "cache_key": "proposer-devils-advocate-v1-5a9faf75458f82ae",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "devils-advocate:v1",
+  "inputs": {
+    "context": {
+      "age": 35,
+      "sex": "female",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 3,
+      "occupation": null
+    },
+    "top_hypotheses": [
+      {
+        "name": "Severe malaria",
+        "band": "HIGH",
+        "p_calibrated": 0.6220302375809935
+      },
+      {
+        "name": "Dengue",
+        "band": "MODERATE",
+        "p_calibrated": 0.4285714285714286
+      },
+      {
+        "name": "Non-specific viral fever",
+        "band": "MODERATE",
+        "p_calibrated": 0.30000000000000004
+      },
+      {
+        "name": "Enteric fever",
+        "band": "LOW",
+        "p_calibrated": 0.12
+      },
+      {
+        "name": "Scrub typhus",
+        "band": "LOW",
+        "p_calibrated": 0.08737864077669902
+      }
+    ],
+    "unexplained_findings": [
+      {
+        "id": "f-0001",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Chill",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0005",
+        "display": "Scleral icterus",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0002",
+        "display": "Bilirubin.total",
+        "assertion": "present",
+        "value": 5.2,
+        "unit": "mg/dL"
+      }
+    ],
+    "round": 2
+  },
+  "output": {
+    "alternative_candidates": [
+      {
+        "name": "Hepatitis",
+        "rationale": "Hepatitis can explain the presence of scleral icterus and elevated total bilirubin levels, which are not fully explained by the current leading hypotheses."
+      },
+      {
+        "name": "Acute Pancreatitis",
+        "rationale": "Acute pancreatitis could present with fever and chills, along with jaundice due to biliary obstruction or liver involvement, explaining the unexplained findings."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0005",
+        "hypothesis_name": "Hepatitis",
+        "proposed_relation": "supports",
+        "reason": "Scleral icterus is a common finding in hepatitis, indicating liver dysfunction and jaundice."
+      },
+      {
+        "finding_id": "f-lab-0002",
+        "hypothesis_name": "Hepatitis",
+        "proposed_relation": "supports",
+        "reason": "Elevated total bilirubin levels are consistent with hepatitis, indicating liver damage and impaired bilirubin metabolism."
+      },
+      {
+        "finding_id": "f-0005",
+        "hypothesis_name": "Acute Pancreatitis",
+        "proposed_relation": "supports",
+        "reason": "Scleral icterus can be a result of biliary obstruction or liver involvement in acute pancreatitis."
+      },
+      {
+        "finding_id": "f-lab-0002",
+        "hypothesis_name": "Acute Pancreatitis",
+        "proposed_relation": "supports",
+        "reason": "Elevated total bilirubin levels can occur due to biliary obstruction or liver involvement in acute pancreatitis."
+      }
+    ]
+  },
+  "tokens_in": 1013,
+  "tokens_out": 395,
+  "latency_ms": 12301
+}

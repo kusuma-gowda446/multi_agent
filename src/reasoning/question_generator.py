@@ -72,6 +72,9 @@ def generate_history_questions(
         )
         if is_confirmed:
             evaluated_finding_names.add(f.code.display.lower())
+            # Lab values already answer their derived concepts (platelets -> thrombocytopenia)
+            for ev in kb.evidence_for(f):
+                evaluated_finding_names.add(ev.display.lower())
 
     top_disease_names = [h.name for h in top_hyps]
     questions: list[QuestionRecommendation] = []
@@ -82,6 +85,16 @@ def generate_history_questions(
     for lr in all_lrs:
         disease_name = lr.disease.display
         if disease_name not in top_disease_names:
+            continue
+
+        # Only history and examination findings become questions. Combined patterns, lab
+        # derived concepts and test results are handled by the test recommender.
+        if (
+            lr.is_group_combined
+            or lr.finding.system == "LOINC"
+            or lr.finding.code.startswith(("derived:", "loc-dengue-ns1"))
+            or "positive" in lr.finding.display.lower()
+        ):
             continue
 
         finding_name = lr.finding.display

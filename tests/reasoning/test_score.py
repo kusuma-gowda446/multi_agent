@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from src.common.clock import FixedClock, SequentialIdFactory
 from src.common.models import (
+    Claim,
     Concept,
     Confirmation,
     Finding,
@@ -17,10 +19,13 @@ from src.common.models import (
     PatientContext,
     Provenance,
     Verdict,
+    hypothesis_id,
 )
-from src.common.types import Band, TrustTier, VerdictResult
+from src.common.types import ClaimType, TrustTier, VerdictResult
+from src.graph.client import CaseGraphStorage, GraphClient
 from src.reasoning.kb import KB
-from src.reasoning.score import band, calibrate, score
+from src.reasoning.score import score
+from src.verifiers.kb_link_checker import KBLinkChecker
 
 GOLDEN_PATH = Path(__file__).resolve().parents[2] / "eval" / "golden" / "worked-example.json"
 KB_PATH = Path(__file__).resolve().parents[2] / "kb"
@@ -136,108 +141,105 @@ def test_reproduce_worked_example_round_1(golden_data, kb):
         ),
     ]
 
-    # Verified verdicts
-    verdicts_by_finding = {
-        "f-02": Verdict(
-            verdict_id="v-01",
-            claim_id="c-01",
-            result=VerdictResult.SUPPORT,
-            kb_entry="lr-0044",
-            deterministic=True,
-            verifier="kb@1",
-            reason="retro-orbital pain",
-        ),
-        "f-03": Verdict(
-            verdict_id="v-02",
-            claim_id="c-02",
-            result=VerdictResult.SUPPORT,
-            kb_entry="lr-0052",
-            deterministic=True,
-            verifier="kb@1",
-            reason="myalgia",
-        ),
-        "f-06": Verdict(
-            verdict_id="v-03",
-            claim_id="c-03",
-            result=VerdictResult.SUPPORT,
-            kb_entry="lr-0051",
-            deterministic=True,
-            verifier="kb@1",
-            reason="field work",
-        ),
-        "f-07": Verdict(
-            verdict_id="v-04",
-            claim_id="c-04",
-            result=VerdictResult.SUPPORT,
-            kb_entry="lr-0041",
-            deterministic=True,
-            verifier="kb@1",
-            reason="cbc group",
-        ),
-        "f-08": Verdict(
-            verdict_id="v-05",
-            claim_id="c-05",
-            result=VerdictResult.SUPPORT,
-            kb_entry="lr-0041",
-            deterministic=True,
-            verifier="kb@1",
-            reason="cbc group",
-        ),
-        "f-10": Verdict(
-            verdict_id="v-06",
-            claim_id="c-06",
-            result=VerdictResult.REFUTE,
-            kb_entry="lr-0053",
-            deterministic=True,
-            verifier="kb@1",
-            reason="jaundice absent (LR-)",
-        ),
-    }
+    # Verdicts come from the real KB Link Checker, one per (finding, hypothesis) pair.
+    # A verdict for one hypothesis is never reused for another.
+    storage = CaseGraphStorage("enc-01", context)
+    for f in findings:
+        storage.findings[f.id] = f
+    checker = KBLinkChecker()
+    expected = {s_["hypothesis"]: s_["expected_p_raw"] for s_ in case["rounds"][0]["scoring"]}
 
-    # 1. Test Dengue scoring
-    h_dengue = Hypothesis(
-        id="h-dengue",
-        encounter_id="enc-01",
-        name="Dengue",
-        origin=["KB", "MNM"],
-        must_not_miss=True,
-    )
-    res_dengue = score(h_dengue, findings, verdicts_by_finding, kb, context)
-    assert res_dengue is not None
-    assert res_dengue.prior == 0.20
-    # Expected p_raw = 0.600
-    assert pytest.approx(0.600, abs=1e-3) == res_dengue.p_raw
-    assert band(calibrate(res_dengue.p_raw)) == Band.HIGH
+    for name, expected_p in expected.items():
+        h = Hypothesis(
+            id=hypothesis_id(name),
+            encounter_id="enc-01",
+            name=name,
+            origin=["KB"],
+            must_not_miss=False,
+        )
+        storage.hypotheses[h.id] = h
+        view = GraphClient(
+            "test_harness", "1", "enc-01", storage, FixedClock(), SequentialIdFactory()
+        ).view()
+        verdicts = {}
+        for f in findings:
+            claim = Claim(
+                claim_id=f"c-{f.id}-{h.id}",
+                encounter_id="enc-01",
+                type=ClaimType.FINDING_DISEASE_LINK,
+                finding_id=f.id,
+                hypothesis_id=h.id,
+                proposed_by="generator@kb-lookup",
+            )
+            verdicts[(f.id, h.id)] = checker.verify(claim, view, kb)
 
-    # 2. Test Leptospirosis scoring
-    h_lepto = Hypothesis(
-        id="h-lepto",
-        encounter_id="enc-01",
-        name="Leptospirosis",
-        origin=["KB"],
-        must_not_miss=False,
-    )
-    res_lepto = score(h_lepto, findings, verdicts_by_finding, kb, context)
-    assert res_lepto is not None
-    assert res_lepto.prior == 0.04
-    # Expected p_raw = 0.080
-    assert pytest.approx(0.080, abs=1e-3) == res_lepto.p_raw
-    assert band(calibrate(res_lepto.p_raw)) == Band.LOW
+        res = score(h, findings, verdicts, kb, context)
+        assert res is not None
+        assert pytest.approx(expected_p, abs=golden_data["tolerance"]) == res.p_raw, name
 
-    # 3. Test Scrub Typhus scoring
-    h_scrub = Hypothesis(
-        id="h-scrub",
-        encounter_id="enc-01",
-        name="Scrub typhus",
-        origin=["KB"],
-        must_not_miss=False,
+
+def test_combined_pattern_needs_every_member(kb):
+    """Thrombocytopenia alone must not earn the combined CBC-pattern LR (07 B3)."""
+    context = PatientContext(
+        age=32,
+        sex="male",
+        region="south_india",
+        season="monsoon",
+        setting="OPD",
+        presenting_complaint="acute_fever",
+        illness_day=4,
     )
-    res_scrub = score(h_scrub, findings, verdicts_by_finding, kb, context)
-    assert res_scrub is not None
-    assert res_scrub.prior == 0.06
-    # Expected p_raw = 0.147
-    assert pytest.approx(0.147, abs=1e-3) == res_scrub.p_raw
-    assert band(calibrate(res_scrub.p_raw)) == Band.MODERATE
+    f = Finding(
+        id="f-plt",
+        encounter_id="enc-01",
+        kind="lab",
+        code=Concept(system="LOINC", code="777-3", display="Platelets"),
+        value=60.0,
+        unit="10*3/uL",
+        interpretation="low",
+        assertion="present",
+        trust_tier=TrustTier.T2,
+        provenance=Provenance(
+            source_id="s", source_type="lab_lis", extractor="x", method="field_mapping"
+        ),
+        confirmation=Confirmation(status="not_required"),
+    )
+    h = Hypothesis(
+        id="h-dengue", encounter_id="enc-01", name="Dengue", origin=["KB"], must_not_miss=False
+    )
+    v = Verdict(
+        verdict_id="v1",
+        claim_id="c1",
+        result=VerdictResult.SUPPORT,
+        deterministic=True,
+        verifier="kb",
+        reason="r",
+    )
+    res = score(h, [f], {(f.id, h.id): v}, kb, context)
+    assert res is not None
+    assert [t.lr for t in res.lr_trail] == [3.0]  # single thrombocytopenia LR, not 4.0
+
+
+def test_normal_lab_is_evidence_against_not_for(kb):
+    """A normal creatinine must lower leptospirosis (LR-), never count as elevated."""
+    f = Finding(
+        id="f-cr",
+        encounter_id="enc-01",
+        kind="lab",
+        code=Concept(system="LOINC", code="2160-0", display="Creatinine"),
+        value=1.0,
+        unit="mg/dL",
+        interpretation="normal",
+        assertion="present",
+        trust_tier=TrustTier.T2,
+        provenance=Provenance(
+            source_id="s", source_type="lab_lis", extractor="x", method="field_mapping"
+        ),
+        confirmation=Confirmation(status="not_required"),
+    )
+    link = kb.find_link("Leptospirosis", f)
+    assert link is not None and link.evidence.present is False
+    assert link.lr == 0.7
 
 
 def test_unconfirmed_finding_does_not_move_score(kb):

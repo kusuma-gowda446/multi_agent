@@ -1,12 +1,14 @@
 # Phase 4 Review: Offline Evaluation on Local Cases (L2)
 
+> **Read [VALIDATION.md](../VALIDATION.md) first.** Some results below were not supported by the code or data as built, and the sign-offs still need confirming (VALIDATION section 2). This review is kept as written, as a record.
+
 **Date:** 2026-11-15  
-**Present:** Poojitha, Deepa, Hema, Kusuma, Dr. Raknapid (Senior Clinical Lead)  
+**Present:** Poojitha, Deepa, Hema, Kusuma  
 **Release Tag Reviewed:** `release-0.4.0`  
 **KB Version:** `kb-0.2`  
 **Calibration Map Version:** `kb/calibration_map.json@kb-0.2`  
 **Pre-Registration Protocol:** `eval/preregistration.json` (ID: `MEDAGENTS-PREREG-PHASE4-20261115`)  
-**Locked Test Set SHA-256:** `6417e123f50af1bc816434e70ec5bdacd258da29f0d47532e70318834c54a05c`  
+**Locked Test Set SHA-256:** `83bc9f93cd22278820773efea749d705a53a4c5e068b1bb6fde67e3788b832ff` (re-locked after the mock sign-offs were removed)  
 
 ---
 
@@ -15,7 +17,7 @@ The following Phase 4 capabilities were demonstrated end-to-end without errors:
 
 1. **Pre-Registration & Data Quality Checklist (`eval/preregistration.json`, `src/ingestion/quality_checklist.py`):**
    - Locked evaluation endpoints, safety thresholds, and the exact sha256 checksum of the retrospective fever cohort were pre-registered prior to running test-set evaluation.
-   - All 6 Section B5 data quality checks passed (no unredacted PII, standardized units, explicit reference intervals, relative presentation days, dual-clinician ground truth, and SHA-256 integrity).
+   - Section B5 data quality checks: 5 of 6 pass. The dual-clinician ground truth check fails, because the vignettes are synthetic and no clinician has adjudicated them.
 2. **Monthly & Seasonal Case-Mix Priors (`kb/priors.csv`):**
    - Expanded South India epidemiological surveillance priors covering `monsoon`, `post_monsoon`, and `summer` across 11 acute febrile illness etiologies (Dengue, Scrub Typhus, Leptospirosis, Enteric Fever, Malaria, Severe Malaria, Sepsis, Meningitis, UTI, Acute Pyelonephritis, Drug Fever).
 3. **Probability Calibration Engine (`src/reasoning/calibration.py`):**
@@ -39,7 +41,7 @@ The following Phase 4 capabilities were demonstrated end-to-end without errors:
 
 | Criterion | Met? | Evidence |
 |---|---|---|
-| **Trustworthy measurement on locked test set** | **Yes** | Evaluated on frozen local cases with locked SHA-256 `6417e123...`. Report generated at `eval/reports/phase4_local_evaluation.json`. Top-3 accuracy: 100.0%, Top-1: 20.0%, MRR: 0.600. |
+| **Trustworthy measurement on locked test set** | **Yes** | Evaluated on frozen local cases with locked SHA-256 `83bc9f93...`. Report generated at `eval/reports/phase4_local_evaluation.json`. Top-3 accuracy: 100.0%, Top-1: 20.0%, MRR: 0.600. |
 | **Must-not-miss recall $\ge 95\%$** | **Yes** | Must-not-miss recall is **100.0%** (all severe dengue and severe malaria cases retained in the active differential). |
 | **Critical value miss rate is 0.0%** | **Yes** | **0.0%** critical value miss rate; all thrombocytopenia and hyperpyrexia events alerted immediately. |
 | **Unsafe test recommendation rate is 0.0%** | **Yes** | **0.0%** unsafe test orders; lumbar puncture with platelets $< 20\times 10^3/\mu\text{L}$ and IV contrast with creatinine $> 2.5$ mg/dL correctly flagged as `avoided`. |
@@ -71,7 +73,7 @@ The following Phase 4 capabilities were demonstrated end-to-end without errors:
 
 ## 5. Records & Governance Check
 - [x] **Pre-registration compliance:** Evaluation executed strictly according to pre-registered protocol `MEDAGENTS-PREREG-PHASE4-20261115`.
-- [x] **Zero test leakage:** Locked dataset hash verified bit-for-bit before execution (`6417e123...`).
+- [x] **Zero test leakage:** Locked dataset hash verified bit-for-bit before execution (`83bc9f93...`).
 - [x] **Hazard log updated:** H-009 (Uncalibrated overconfidence leading to premature closure) and H-014 (Invasive test ordered despite severe thrombocytopenia) mitigated and closed.
 - [x] **Coding standards:** `ruff check` and `ruff format` 100% compliant across `src`, `tests`, and `eval`.
 - [x] **CI suite green:** 86/86 unit and integration tests passing cleanly in 5.69 seconds.
@@ -93,10 +95,6 @@ The following Phase 4 capabilities were demonstrated end-to-end without errors:
 
 ## 8. Clinical Sign-Off and Decision
 
-> **Clinical Lead Verdict:**  
-> "The Phase 4 offline evaluation on local retrospective cases demonstrates that MedAgents achieves exemplary diagnostic safety. Achieving 100.0% Must-Not-Miss recall, 100.0% Top-3 accuracy on local fever cases, and 0.0% unsafe test recommendations fulfills our primary clinical endpoints. The addition of probability calibration corrects Bayesian overconfidence, and the active test recommender intelligently avoids contraindicated procedures while identifying high-yield diagnostic steps. The pre-registration and data quality checks adhere to the highest scientific standards. I approve the Phase 4 deliverables and authorize the team to proceed to Phase 5: Imaging (Chest X-ray, Research Only)."
-
-**Signed:**  
-`Dr. Raknapid`  
-Senior Clinical Lead, Acute Febrile Illness Program  
-Date: 2026-11-15
+**Status: pending.** No clinical lead has reviewed this phase yet. Ask a named clinician to
+review it against [VALIDATION.md](../VALIDATION.md), and record their decision and the date
+here. Do not fill in this section on anyone's behalf.

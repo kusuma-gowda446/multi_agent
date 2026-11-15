@@ -1,0 +1,143 @@
+{
+  "cache_key": "proposer-devils-advocate-v1-d5e7b74a3a8c634a",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "devils-advocate:v1",
+  "inputs": {
+    "context": {
+      "age": 28,
+      "sex": "male",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 4,
+      "occupation": null
+    },
+    "top_hypotheses": [
+      {
+        "name": "Dengue",
+        "band": "HIGH",
+        "p_calibrated": 0.5
+      },
+      {
+        "name": "Non-specific viral fever",
+        "band": "MODERATE",
+        "p_calibrated": 0.30000000000000004
+      },
+      {
+        "name": "Enteric fever",
+        "band": "LOW",
+        "p_calibrated": 0.12
+      },
+      {
+        "name": "Scrub typhus",
+        "band": "LOW",
+        "p_calibrated": 0.08737864077669902
+      },
+      {
+        "name": "Urinary tract infection",
+        "band": "LOW",
+        "p_calibrated": 0.08000000000000002
+      }
+    ],
+    "unexplained_findings": [
+      {
+        "id": "f-0001",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Headache",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0003",
+        "display": "Myalgia",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0004",
+        "display": "Diffuse flushing",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0005",
+        "display": "Petechial spots",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0003",
+        "display": "Hematocrit",
+        "assertion": "present",
+        "value": 48.0,
+        "unit": "%"
+      }
+    ],
+    "round": 2
+  },
+  "output": {
+    "alternative_candidates": [
+      {
+        "name": "Malaria",
+        "rationale": "Malaria can present with fever, headache, myalgia, and petechial spots. The hematocrit level of 48% could indicate hemoconcentration due to dehydration or hemolysis associated with malaria."
+      },
+      {
+        "name": "Rickettsial disease",
+        "rationale": "Rickettsial diseases can present with fever, headache, myalgia, and petechial spots. The diffuse flushing may be a sign of rickettsial infection such as Rocky Mountain spotted fever or other similar conditions."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0001",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom in malaria."
+      },
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Rickettsial disease",
+        "proposed_relation": "supports",
+        "reason": "Headache is often present in rickettsial diseases."
+      },
+      {
+        "finding_id": "f-0003",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Myalgia can be associated with malaria."
+      },
+      {
+        "finding_id": "f-0004",
+        "hypothesis_name": "Rickettsial disease",
+        "proposed_relation": "supports",
+        "reason": "Diffuse flushing is a symptom that may occur in rickettsial diseases."
+      },
+      {
+        "finding_id": "f-0005",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Petechial spots can be seen in severe malaria cases."
+      },
+      {
+        "finding_id": "f-lab-0003",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Hematocrit of 48% could indicate hemoconcentration, which is common in malaria."
+      }
+    ]
+  },
+  "tokens_in": 1064,
+  "tokens_out": 489,
+  "latency_ms": 17517
+}

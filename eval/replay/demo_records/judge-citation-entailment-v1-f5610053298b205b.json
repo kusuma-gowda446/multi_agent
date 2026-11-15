@@ -1,0 +1,28 @@
+{
+  "cache_key": "judge-citation-entailment-v1-f5610053298b205b",
+  "role": "judge",
+  "model": "qwen2.5:7b-instruct",
+  "prompt_ref": "citation-entailment:v1",
+  "inputs": {
+    "claim": {
+      "claim_id": "claim-llm-0002",
+      "finding_id": "f-0002",
+      "hypothesis": "malaria",
+      "proposed_relation": "supports"
+    },
+    "chunk": {
+      "chunk_id": "nvbdcp-malaria-s4-p08",
+      "guideline": "National Center for Vector Borne Diseases Control Malaria Clinical Protocol",
+      "section": "Section 4: Severe Malaria Criteria",
+      "text": "Severe Falciparum malaria presents with impaired consciousness, severe normocytic anemia, jaundice, hemoglobinuria, acute renal failure, and pulmonary edema."
+    }
+  },
+  "output": {
+    "entails": false,
+    "quote": "Severe Falciparum malaria presents with impaired consciousness, severe normocytic anemia, jaundice, hemoglobinuria, acute renal failure, and pulmonary edema.",
+    "rationale": "The provided text describes the clinical criteria for severe falciparum malaria but does not mention or support any relation to the hypothesis of 'malaria' being a finding. The claim is about supporting a specific disease link which is not addressed in this chunk."
+  },
+  "tokens_in": 505,
+  "tokens_out": 110,
+  "latency_ms": 2369
+}

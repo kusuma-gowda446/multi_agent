@@ -6,8 +6,8 @@
     "total_cases": 10,
     "top_1_accuracy": 0.3,
     "top_3_accuracy": 0.6,
-    "top_5_accuracy": 0.9,
-    "mean_reciprocal_rank": 0.5033,
+    "top_5_accuracy": 0.8,
+    "mean_reciprocal_rank": 0.4833,
     "must_not_miss_recall": 1.0,
     "details": [
       {
@@ -19,8 +19,8 @@
       {
         "case_id": "ddx-case-002",
         "ground_truth": "leptospirosis",
-        "rank": 5,
-        "reciprocal_rank": 0.2
+        "rank": null,
+        "reciprocal_rank": 0.0
       },
       {
         "case_id": "ddx-case-003",

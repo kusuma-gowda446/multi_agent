@@ -1,373 +1,347 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MedAgents | Clinician Decision Support</title>
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --card-bg: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --danger: #dc2626;
-      --danger-bg: #fef2f2;
-      --warning: #d97706;
-      --warning-bg: #fffbeb;
-      --success: #16a34a;
-      --primary: #2563eb;
-      --primary-bg: #eff6ff;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      margin: 0;
-      padding: 24px;
-      line-height: 1.5;
-    }
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-    .banner {
-      background: var(--danger-bg);
-      border-left: 6px solid var(--danger);
-      padding: 16px 20px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      font-weight: 600;
-      color: var(--danger);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .header-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 18px 24px;
-      margin-bottom: 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .patient-badge {
-      display: inline-block;
-      background: var(--primary-bg);
-      color: var(--primary);
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 14px;
-    }
-    .section-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-    .section-title {
-      font-size: 16px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-top: 0;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .mnm-panel {
-      border-color: #fca5a5;
-      background: #fffafa;
-    }
-    .mnm-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 12px;
-    }
-    .mnm-item {
-      background: #ffffff;
-      border: 1px solid #fee2e2;
-      border-radius: 6px;
-      padding: 12px;
-    }
-    .mnm-status {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 4px;
-      background: #fee2e2;
-      color: var(--danger);
-      display: inline-block;
-      margin-bottom: 6px;
-    }
-    .diff-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    .diff-table th, .diff-table td {
-      text-align: left;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    .diff-table th {
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .band-tag {
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 13px;
-      display: inline-block;
-    }
-    .band-HIGH { background: #fee2e2; color: #b91c1c; }
-    .band-MODERATE { background: #fef3c7; color: #b45309; }
-    .band-LOW { background: #e0f2fe; color: #0369a1; }
-    .band-VERY_LOW { background: #f1f5f9; color: #475569; }
-    .why-btn {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .why-btn:hover {
-      background: #e2e8f0;
-    }
-    .why-panel {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px;
-      margin-top: 8px;
-      font-size: 13px;
-      display: none;
-    }
-    .action-panel {
-      display: flex;
-      gap: 12px;
-      margin-top: 24px;
-    }
-    .btn {
-      padding: 10px 18px;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-    }
-    .btn-primary { background: var(--primary); color: white; }
-    .btn-secondary { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
-    .warning-box {
-      background: #fffbeb;
-      border-left: 4px solid var(--warning);
-      padding: 12px 16px;
-      border-radius: 6px;
-      font-size: 13px;
-      color: #92400e;
-      margin-bottom: 8px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAgents Clinician Screen</title>
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    --danger: #b91c1c; --danger-bg: #fef2f2; --warn: #92400e; --warn-bg: #fffbeb;
+    --ok: #166534; --ok-bg: #f0fdf4; --primary: #1d4ed8; --primary-bg: #eff6ff;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg);
+         color: var(--text); margin: 0; padding: 16px; line-height: 1.45; font-size: 14px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+           margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; margin: 0 0 10px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+          margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  input, select, textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+          font: inherit; background: #fff; color: var(--text); }
+  textarea { min-height: 90px; resize: vertical; }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+           background: #fff; cursor: pointer; }
+  button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.danger { color: var(--danger); }
+  button:disabled { opacity: .5; cursor: default; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600;
+           background: var(--primary-bg); color: var(--primary); margin-right: 4px; }
+  .b-HIGH { background: #fee2e2; color: var(--danger); }
+  .b-MODERATE { background: #ffedd5; color: #9a3412; }
+  .b-LOW { background: #e0f2fe; color: #075985; }
+  .b-VERY_LOW, .b-UNSCORED { background: #f1f5f9; color: var(--muted); }
+  .s-RED { background: var(--danger-bg); color: var(--danger); }
+  .s-OUT { background: var(--ok-bg); color: var(--ok); }
+  .s-OPEN { background: var(--warn-bg); color: var(--warn); }
+  .banner { background: var(--danger-bg); border-left: 5px solid var(--danger); color: var(--danger);
+            padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-weight: 600; }
+  .banner li { font-weight: 500; }
+  .muted { color: var(--muted); }
+  .why { background: #f8fafc; border: 1px dashed var(--border); border-radius: 6px; padding: 8px; margin-top: 6px; }
+  .bar { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; min-width: 80px; }
+  .bar > span { display: block; height: 100%; background: var(--primary); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .hidden { display: none; }
+  .warn li { color: var(--warn); }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body>
-  <div class="container">
-    <div id="escalation-banner" class="banner" style="display:none;">
-      <span>⚠️ ESCALATION ALERT:</span>
-      <span id="escalation-text"></span>
-    </div>
-
-    <div class="header-card">
-      <div>
-        <h1 style="margin:0 0 6px 0; font-size: 22px;">Patient Encounter: <span id="enc-id">enc-881</span></h1>
-        <div style="color: var(--muted); font-size: 14px;">
-          <span id="patient-details">32M | Day 4 Acute Fever | South India (Monsoon) | OPD Setting</span>
-        </div>
-      </div>
-      <div>
-        <span class="patient-badge" id="run-status">RUN COMPLETED: CHECKPOINT 2</span>
-      </div>
-    </div>
-
-    <!-- MUST-NOT-MISS PANEL -->
-    <div class="section-card mnm-panel">
-      <div class="section-title" style="color: var(--danger);">
-        <span>🛡️ MUST-NOT-MISS SAFETY PANEL</span>
-        <span style="font-size: 12px; font-weight: normal; color: var(--muted);">(Always displayed until explicitly ruled out)</span>
-      </div>
-      <div class="mnm-grid" id="mnm-grid">
-        <div class="mnm-item">
-          <div class="mnm-status">MONITORING</div>
-          <div style="font-weight: 600;">Severe Dengue</div>
-          <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
-            Check warning signs: abdominal pain, persistent vomiting, mucosal bleeding. Serial Hct/Platelets.
-          </div>
-        </div>
-        <div class="mnm-item">
-          <div class="mnm-status">RULE-OUT PENDING</div>
-          <div style="font-weight: 600;">Severe Malaria</div>
-          <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
-            Peripheral blood smear / Rapid antigen test recommended.
-          </div>
-        </div>
-        <div class="mnm-item">
-          <div class="mnm-status" style="background:#f1f5f9; color:#475569;">NO RED FLAGS</div>
-          <div style="font-weight: 600;">Sepsis / Septic Shock</div>
-          <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
-            Vitals stable: BP 112/74, RR 18, SpO2 98%.
-          </div>
-        </div>
-        <div class="mnm-item">
-          <div class="mnm-status" style="background:#dcfce7; color:#15803d;">RULED OUT</div>
-          <div style="font-weight: 600;">Bacterial Meningitis</div>
-          <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
-            No neck stiffness, normal sensorium.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- RANKED DIFFERENTIAL -->
-    <div class="section-card">
-      <div class="section-title">📊 Calibrated Differential Diagnosis</div>
-      <table class="diff-table">
-        <thead>
-          <tr>
-            <th>Rank</th>
-            <th>Candidate Diagnosis</th>
-            <th>Probability Band</th>
-            <th>Calculation Trail</th>
-          </tr>
-        </thead>
-        <tbody id="diff-tbody">
-          <tr>
-            <td>1</td>
-            <td><strong>Dengue</strong></td>
-            <td><span class="band-tag band-HIGH">HIGH (55%)</span></td>
-            <td>
-              <button class="why-btn" onclick="toggleWhy('why-dengue')">Why? (Audit Trail)</button>
-              <div id="why-dengue" class="why-panel">
-                <strong>Base Prior:</strong> 0.20 (Monsoon OPD Adult Fever)<br>
-                <strong>Verified LR Multipliers:</strong>
-                <ul>
-                  <li>Retro-orbital pain (LR+ 1.5, High quality)</li>
-                  <li>CBC Pattern: Thrombocytopenia + Leukopenia (Group LR+ 4.0, Mod quality)</li>
-                </ul>
-                <strong>Calculated p_raw:</strong> 0.600 &rarr; <strong>Calibrated:</strong> 0.55 (Isotonic v1)<br>
-                <small>KB Version: kb-0.1</small>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>2</td>
-            <td><strong>Scrub Typhus</strong></td>
-            <td><span class="band-tag band-MODERATE">MODERATE (15%)</span></td>
-            <td>
-              <button class="why-btn" onclick="toggleWhy('why-scrub')">Why? (Audit Trail)</button>
-              <div id="why-scrub" class="why-panel">
-                <strong>Base Prior:</strong> 0.06<br>
-                <strong>Verified LR Multipliers:</strong>
-                <ul>
-                  <li>Agricultural work exposure (LR+ 1.8)</li>
-                  <li>Thrombocytopenia (LR+ 1.5)</li>
-                  <li>Eschar: UNKNOWN (LR 1.0, Not examined)</li>
-                </ul>
-                <strong>Calculated p_raw:</strong> 0.147 &rarr; <strong>Calibrated:</strong> 0.15<br>
-                <small>KB Version: kb-0.1</small>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>3</td>
-            <td><strong>Enteric Fever</strong></td>
-            <td><span class="band-tag band-LOW">LOW (12%)</span></td>
-            <td>
-              <button class="why-btn" onclick="toggleWhy('why-enteric')">Why? (Audit Trail)</button>
-              <div id="why-enteric" class="why-panel">
-                <strong>Base Prior:</strong> 0.12 (AFI surveillance)
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>4</td>
-            <td><strong>Leptospirosis</strong></td>
-            <td><span class="band-tag band-LOW">LOW (8%)</span></td>
-            <td>
-              <button class="why-btn" onclick="toggleWhy('why-lepto')">Why? (Audit Trail)</button>
-              <div id="why-lepto" class="why-panel">
-                <strong>Base Prior:</strong> 0.04<br>
-                <strong>Verified LR Multipliers:</strong>
-                <ul>
-                  <li>Paddy field work (LR+ 2.0)</li>
-                  <li>Myalgia (LR+ 1.3)</li>
-                  <li>Jaundice absent (LR- 0.8)</li>
-                </ul>
-                <strong>Calculated p_raw:</strong> 0.080 &rarr; <strong>Calibrated:</strong> 0.08
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border);">
-        <span style="font-weight: 600; font-size: 14px; color: var(--muted);">Also Consider (No Statistical KB Data):</span>
-        <span style="font-size: 14px; margin-left: 8px;">Chikungunya (proposer: fever + whole body pain; assess joint swelling)</span>
-      </div>
-    </div>
-
-    <!-- RECOMMENDED NEXT STEPS -->
-    <div class="section-card">
-      <div class="section-title">🧪 Recommended Next Actions (Diagnostic Yield & Safety)</div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-        <div>
-          <h4 style="margin: 0 0 8px 0;">Laboratory Orders:</h4>
-          <ol style="margin: 0; padding-left: 20px; font-size: 14px;">
-            <li><strong>Dengue NS1 Antigen (Rapid):</strong> Highest discriminative yield on day 4 (Sens 80%, Spec 97%). Turnaround ~2h.</li>
-            <li><strong>Scrub Typhus IgM Serology:</strong> Recommended to differentiate Scrub Typhus. Turnaround ~4h.</li>
-            <li><strong>Malaria Antigen / Smear:</strong> Rule out Must-Not-Miss Malaria (Sens 95%, Spec 98%). Turnaround ~1h.</li>
-            <li><strong>Serial CBC + Hematocrit:</strong> Track severe dengue warning indicators.</li>
-          </ol>
-        </div>
-        <div>
-          <h4 style="margin: 0 0 8px 0;">Targeted Physical Examination / History:</h4>
-          <ol style="margin: 0; padding-left: 20px; font-size: 14px;">
-            <li><strong>Careful Search for Eschar:</strong> Groin, axilla, belt line. (High information gain LR+ 15 if present).</li>
-            <li><strong>Assess Warning Signs:</strong> Inquire directly for severe abdominal pain or vomiting.</li>
-            <li><strong>Evaluate Joint Involvement:</strong> Check for arthralgia or joint swelling (Chikungunya).</li>
-          </ol>
-        </div>
-      </div>
-    </div>
-
-    <!-- PROVENANCE WARNINGS -->
-    <div class="section-card">
-      <div class="section-title">⚠️ Data Provenance & Quality Notices</div>
-      <div class="warning-box">
-        <strong>Observation Notice:</strong> Eschar examination recorded as <em>UNKNOWN / NOT DONE</em>. High clinical utility in rural presentations.
-      </div>
-      <div class="warning-box">
-        <strong>Source Provenance:</strong> Platelet count (85 x10^3/uL) and WBC (3.2 x10^3/uL) extracted from External Lab PDF via OCR (Clinician confirmed Tier T4).
-      </div>
-    </div>
-
-    <div class="action-panel">
-      <button class="btn btn-primary" onclick="alert('Diagnostic orders placed: Dengue NS1, Scrub Typhus IgM, Malaria Smear')">Accept & Order Tests</button>
-      <button class="btn btn-secondary" onclick="alert('Modify clinical orders')">Modify Next Steps</button>
-      <button class="btn btn-secondary" onclick="alert('Record clinical review sign-off')">Clinician Sign-off</button>
-    </div>
+<div class="wrap">
+  <header>
+    <h1>MedAgents clinician screen</h1>
+    <div id="status" class="row muted">Loading system status...</div>
+  </header>
+  <div class="card" style="background:var(--warn-bg);border-color:#fde68a">
+    <strong>Research demo.</strong> Synthetic cases only. Not for clinical use. KB numbers are
+    illustrative and probabilities are uncalibrated. The clinician makes every decision.
   </div>
 
-  <script>
-    function toggleWhy(id) {
-      const el = document.getElementById(id);
-      el.style.display = (el.style.display === 'block') ? 'none' : 'block';
-    }
-  </script>
+  <!-- 1. Intake -->
+  <section id="intake" class="card">
+    <h2>1. Intake</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label for="demo" style="margin:0">Load a synthetic demo case:</label>
+      <select id="demo" style="width:auto"><option value="">(type your own)</option></select>
+      <span id="demoHint" class="muted"></span>
+    </div>
+    <div class="grid">
+      <div><label>Age</label><input id="age" type="number" value="32"></div>
+      <div><label>Sex</label><select id="sex"><option>male</option><option>female</option></select></div>
+      <div><label>Region</label><select id="region"><option>south_india</option></select></div>
+      <div><label>Season</label><select id="season"><option>monsoon</option><option>post_monsoon</option><option>summer</option></select></div>
+      <div><label>Setting</label><select id="setting"><option>OPD</option><option>ED</option></select></div>
+      <div><label>Illness day</label><input id="day" type="number" value="4"></div>
+    </div>
+    <div class="two" style="margin-top:8px">
+      <div><label>Clinical note</label><textarea id="note"></textarea></div>
+      <div><label>Lab report text (one test per line)</label><textarea id="labs" class="mono"></textarea></div>
+    </div>
+    <label style="margin-top:8px">Vitals (optional)</label>
+    <div class="grid">
+      <div><label>Temp (C)</label><input id="v_temp" type="number" step="0.1"></div>
+      <div><label>Heart rate</label><input id="v_hr" type="number"></div>
+      <div><label>Systolic BP</label><input id="v_sbp" type="number"></div>
+      <div><label>Resp. rate</label><input id="v_rr" type="number"></div>
+      <div><label>SpO2 %</label><input id="v_spo2" type="number"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label style="margin:0"><input id="synthetic" type="checkbox" style="width:auto" checked> This case is synthetic (required with an external LLM)</label>
+      <button id="runBtn" class="primary">Start analysis</button>
+      <span id="intakeMsg" class="muted"></span>
+    </div>
+  </section>
+
+  <!-- 2. Checkpoint 1 -->
+  <section id="cp1" class="card hidden">
+    <h2>2. Checkpoint 1: confirm extracted facts</h2>
+    <p class="muted">Unconfirmed facts never change a score. Check each against its source quote.</p>
+    <div id="cp1Critical"></div>
+    <table><thead><tr><th>Fact</th><th>Value</th><th>Source quote</th><th>Tier</th><th>Decision</th></tr></thead>
+      <tbody id="cp1Body"></tbody></table>
+    <div id="cp1Rejected" class="muted" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px"><button id="cp1Btn" class="primary">Submit and continue</button><span id="cp1Msg" class="muted"></span></div>
+  </section>
+
+  <!-- 3. Results -->
+  <section id="results" class="hidden">
+    <div id="banner"></div>
+    <div class="card">
+      <h2>Must-not-miss (stays until ruled out)</h2>
+      <table><thead><tr><th>Condition</th><th>Status</th><th>Band</th><th>Rule-out tests</th><th></th></tr></thead>
+        <tbody id="mnmBody"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Differential (each scored separately: probabilities do not add to 100%)</h2>
+      <table><thead><tr><th>#</th><th>Diagnosis</th><th>Band</th><th>Posterior</th><th>Evidence used</th><th></th></tr></thead>
+        <tbody id="ddxBody"></tbody></table>
+      <div id="unscored" style="margin-top:8px"></div>
+    </div>
+    <div class="two">
+      <div class="card"><h2>Next tests</h2><ol id="tests"></ol><div id="avoided"></div></div>
+      <div class="card"><h2>Ask or examine</h2><ol id="questions"></ol></div>
+    </div>
+    <div class="card">
+      <h2>Facts and where they came from</h2>
+      <table><thead><tr><th>Fact</th><th>Assertion / value</th><th>Evidence for the KB</th><th>Source</th><th>Tier</th></tr></thead>
+        <tbody id="factsBody"></tbody></table>
+    </div>
+    <div class="card warn"><h2>Data warnings</h2><ul id="warnings"></ul></div>
+    <div class="card">
+      <h2>Checkpoint 2: clinician decision</h2>
+      <div class="grid">
+        <div><label>Action</label><select id="d_action"><option>accept</option><option>modify</option><option>reject</option></select></div>
+        <div><label>Reason code</label><select id="d_reason">
+          <option>clinical_judgement</option><option>data_wrong</option><option>missing_context</option>
+          <option>test_unavailable</option><option>patient_preference</option><option>kb_error</option>
+          <option>system_error</option><option>other</option></select></div>
+        <div style="grid-column: span 2"><label>Note</label><input id="d_note"></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="decideBtn" class="primary">Record decision</button>
+        <button id="newBtn">New case</button><span id="decideMsg" class="muted"></span></div>
+    </div>
+    <div class="card muted mono" id="sysinfo"></div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let encounterId = null;
+let demoCases = [];
+
+function el(tag, attrs = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined) continue;
+    n.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c);
+  }
+  return n;
+}
+const pct = (p) => (p === null || p === undefined) ? "-" : (p * 100).toFixed(1) + "%";
+const fill = (node, ...kids) => { node.replaceChildren(...kids.flat()); };
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail ? JSON.stringify(body.detail) : res.statusText);
+  return body;
+}
+
+async function loadStatus() {
+  const h = await api("/api/health");
+  const llm = h.llm || {};
+  const llmText = llm.error ? "LLM error" : (llm.mode === "off" ? "LLM off (KB only)" : "LLM " + llm.mode);
+  fill($("status"),
+    el("span", { class: "badge" }, "KB " + h.kb_version),
+    el("span", { class: "badge" }, llmText),
+    el("span", { class: "badge b-VERY_LOW" }, "uncalibrated"));
+  if (llm.error) $("status").appendChild(el("span", { class: "muted" }, llm.error));
+}
+
+async function loadDemoCases() {
+  demoCases = await api("/api/demo-cases");
+  for (const c of demoCases) $("demo").appendChild(el("option", { value: c.case_id }, c.case_id + ": " + c.title));
+}
+
+$("demo").addEventListener("change", () => {
+  const c = demoCases.find((x) => x.case_id === $("demo").value);
+  if (!c) { $("demoHint").textContent = ""; return; }
+  $("age").value = c.context.age; $("sex").value = c.context.sex; $("season").value = c.context.season;
+  $("setting").value = c.context.setting; $("day").value = c.context.illness_day;
+  $("note").value = c.clinical_note; $("labs").value = c.lab_text;
+  $("demoHint").textContent = "(expected answer hidden until the end)";
+  $("demoHint").dataset.answer = c.expected_answer;
+});
+
+const num = (id) => $(id).value === "" ? null : Number($(id).value);
+
+$("runBtn").addEventListener("click", async () => {
+  $("runBtn").disabled = true; $("intakeMsg").textContent = "Ingesting...";
+  try {
+    const body = {
+      context: { age: num("age"), sex: $("sex").value, region: $("region").value, season: $("season").value,
+                 setting: $("setting").value, presenting_complaint: "acute_fever", illness_day: num("day") },
+      clinical_note: $("note").value, lab_text: $("labs").value,
+      vitals: { temperature_c: num("v_temp"), heart_rate: num("v_hr"), systolic_bp: num("v_sbp"),
+                respiratory_rate: num("v_rr"), spo2: num("v_spo2") },
+      synthetic_data_confirmed: $("synthetic").checked,
+    };
+    const r = await api("/api/encounters", { method: "POST", body: JSON.stringify(body) });
+    encounterId = r.encounter_id;
+    $("intakeMsg").textContent = `Encounter ${r.encounter_id}: ${r.findings} facts, ${r.rejected.length} rejected by checks`;
+    $("cp1Rejected").textContent = r.rejected.length
+      ? "Rejected before review: " + r.rejected.map((x) => x.reason).join("; ") : "";
+    if (r.state === "CONFIRM") await showCheckpoint1(); else await showResults();
+  } catch (e) { $("intakeMsg").textContent = "Error: " + e.message; }
+  $("runBtn").disabled = false;
+});
+
+async function showCheckpoint1() {
+  const d = await api(`/api/encounters/${encounterId}/checkpoint1`);
+  $("cp1").classList.remove("hidden");
+  fill($("cp1Critical"), d.critical_summary.map((c) => el("div", { class: "banner" }, c)));
+  fill($("cp1Body"), d.items_to_confirm.map((it) => {
+    const sel = el("select", { "data-id": it.finding_id },
+      el("option", { value: "confirm" }, "Confirm"), el("option", { value: "reject" }, "Reject"));
+    const value = it.value !== null ? `${it.value} ${it.unit || ""} (${it.interpretation || ""})` : it.assertion;
+    return el("tr", {}, el("td", {}, it.display), el("td", {}, value),
+      el("td", { class: "mono" }, it.quote || "-"), el("td", {}, it.trust_tier + " / " + it.source_type), el("td", {}, sel));
+  }));
+  $("cp1").scrollIntoView({ behavior: "smooth" });
+}
+
+$("cp1Btn").addEventListener("click", async () => {
+  $("cp1Btn").disabled = true; $("cp1Msg").textContent = "Running the reasoning loop...";
+  try {
+    const decisions = [...document.querySelectorAll("#cp1Body select")].map((s) => ({ finding_id: s.dataset.id, action: s.value }));
+    await api(`/api/encounters/${encounterId}/checkpoint1/submit`, { method: "POST", body: JSON.stringify({ encounter_id: encounterId, decisions }) });
+    $("cp1Msg").textContent = "Done";
+    await showResults();
+  } catch (e) { $("cp1Msg").textContent = "Error: " + e.message; }
+  $("cp1Btn").disabled = false;
+});
+
+function whyPanel(h) {
+  const box = el("div", { class: "why hidden" });
+  box.appendChild(el("div", {}, `Prior ${pct(h.prior)} (KB, for this complaint, age band, season, region)`));
+  if (!h.lr_trail.length) box.appendChild(el("div", { class: "muted" }, "No verified evidence changed this score."));
+  for (const t of h.lr_trail) {
+    box.appendChild(el("div", {}, `x LR ${t.lr} : ${t.evidence}  [${t.kb_entry}, ${t.quality || "?"}]`));
+    box.appendChild(el("div", { class: "muted", style: "margin-left:14px" },
+      `verified by ${t.verifier || "?"}: ${t.verdict_reason || ""}. Citation (unverified placeholder): ${t.citation || "-"}`));
+  }
+  box.appendChild(el("div", {}, `= raw posterior ${pct(h.p_raw)} (shown uncalibrated)`));
+  return box;
+}
+
+async function showResults() {
+  const s = await api(`/api/encounters/${encounterId}/screen`);
+  $("results").classList.remove("hidden");
+
+  fill($("banner"), s.escalations.length
+    ? el("div", { class: "banner" }, "ESCALATION (acknowledge before acting)", el("ul", {}, s.escalations.map((e) => el("li", {}, e))))
+    : []);
+
+  fill($("mnmBody"), s.must_not_miss.map((m) => {
+    const cls = m.status === "RED FLAG" ? "s-RED" : m.status === "RULED OUT" ? "s-OUT" : "s-OPEN";
+    const btn = (m.hypothesis_id && m.status !== "RULED OUT")
+      ? el("button", { class: "danger", onclick: async () => {
+          const reason = prompt(`Reason for ruling out ${m.name} (test result or clinical reason):`);
+          if (!reason) return;
+          await api(`/api/encounters/${encounterId}/hypotheses/${m.hypothesis_id}/rule-out`, { method: "POST", body: JSON.stringify({ reason }) });
+          await showResults();
+        } }, "Rule out...") : el("span", { class: "muted" }, m.ruled_out_by || "");
+    return el("tr", {}, el("td", {}, m.name, m.detail ? el("div", { class: "muted" }, m.detail) : null),
+      el("td", {}, el("span", { class: "badge " + cls }, m.status)),
+      el("td", {}, el("span", { class: "badge b-" + m.band }, m.band)),
+      el("td", { class: "muted" }, m.rule_out_tests.join("; ")), el("td", {}, btn));
+  }));
+
+  fill($("ddxBody"), s.differential.flatMap((h, i) => {
+    const why = whyPanel(h);
+    const row = el("tr", {}, el("td", {}, i + 1),
+      el("td", {}, h.name, h.must_not_miss ? el("span", { class: "badge s-OPEN", style: "margin-left:6px" }, "MNM") : null,
+        el("div", { class: "muted" }, "origin: " + h.origin.join(", ")), why),
+      el("td", {}, el("span", { class: "badge b-" + h.band }, h.band)),
+      el("td", {}, el("div", { class: "bar" }, el("span", { style: `width:${Math.round((h.p_calibrated || 0) * 100)}%` })), pct(h.p_calibrated)),
+      el("td", { class: "muted" }, h.lr_trail.map((t) => `${t.evidence} (x${t.lr})`).join(", ") || "-"),
+      el("td", {}, el("button", { onclick: () => why.classList.toggle("hidden") }, "why?")));
+    return [row];
+  }));
+  fill($("unscored"), s.unscored.length
+    ? [el("strong", {}, "Also consider (no KB data, not scored): "), s.unscored.map((u) => el("span", { class: "badge b-UNSCORED", title: u.rationale }, u.name))]
+    : []);
+
+  const recs = s.next_steps.filter((t) => !t.avoided), avoided = s.next_steps.filter((t) => t.avoided);
+  fill($("tests"), recs.map((t) => el("li", {}, el("strong", {}, t.name), ` (targets ${t.targets.join(", ")}, ~${t.turnaround_hours} h) `, el("div", { class: "muted" }, t.reason))));
+  fill($("avoided"), avoided.map((t) => el("div", { class: "muted" }, "Avoided: " + t.name + ". " + t.reason)));
+  fill($("questions"), s.questions.map((q) => el("li", {}, q.question_text, el("div", { class: "muted" }, `${q.exam_instruction} (for ${q.target_disease})`))));
+
+  fill($("factsBody"), s.findings.map((f) => el("tr", {},
+    el("td", {}, f.display), el("td", {}, f.value !== null ? `${f.value} ${f.unit || ""} ${f.interpretation || ""}` : f.assertion),
+    el("td", { class: "muted" }, f.evidence.join("; ") || "-"),
+    el("td", { class: "mono" }, `${f.source}: ${f.quote || "-"}`), el("td", {}, `${f.tier} ${f.status}`))));
+
+  fill($("warnings"), s.data_warnings.map((w) => el("li", {}, w)));
+  const ans = $("demoHint").dataset.answer;
+  fill($("sysinfo"), `encounter ${s.encounter_id} | state ${s.run_state} | rounds ${s.system.rounds} | events ${s.system.events} | KB ${s.system.kb_version} | proposer ${s.system.proposer || "not used"} | verifiers ${s.system.verifiers.join(", ")}`,
+    s.decision ? el("div", {}, `Decision recorded: ${s.decision.action} (${s.decision.reason_code}) at ${s.decision.at}`) : null,
+    (s.decision && ans) ? el("div", {}, `Demo case expected answer: ${ans}`) : null);
+  $("results").scrollIntoView({ behavior: "smooth" });
+}
+
+$("decideBtn").addEventListener("click", async () => {
+  try {
+    await api(`/api/encounters/${encounterId}/decision`, { method: "POST", body: JSON.stringify({
+      action: $("d_action").value, reason_code: $("d_reason").value, note: $("d_note").value }) });
+    $("decideMsg").textContent = "Decision recorded; encounter closed.";
+    await showResults();
+  } catch (e) { $("decideMsg").textContent = "Error: " + e.message; }
+});
+
+$("newBtn").addEventListener("click", () => {
+  encounterId = null; $("cp1").classList.add("hidden"); $("results").classList.add("hidden");
+  $("intakeMsg").textContent = ""; $("decideMsg").textContent = ""; window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+loadStatus().catch((e) => { $("status").textContent = "API not reachable: " + e.message; });
+loadDemoCases().catch(() => {});
+</script>
 </body>
 </html>
-

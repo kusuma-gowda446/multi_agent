@@ -1,0 +1,65 @@
+{
+  "cache_key": "proposer-extraction-v1-2a1187b6628e8f71",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "extraction:v1",
+  "inputs": {
+    "document_text": "Young female presents with sudden high fever, rigors, dysuria, and sharp right flank pain with costovertebral angle tenderness. Denies rash or joint pain. No jaundice.",
+    "document_type": "clinical_note"
+  },
+  "output": {
+    "extracted_items": [
+      {
+        "name": "high fever",
+        "quote": "sudden high fever",
+        "kind": "symptom",
+        "assertion": "present"
+      },
+      {
+        "name": "rigors",
+        "quote": "rigors",
+        "kind": "symptom",
+        "assertion": "present"
+      },
+      {
+        "name": "dysuria",
+        "quote": "dysuria",
+        "kind": "symptom",
+        "assertion": "present"
+      },
+      {
+        "name": "right flank pain",
+        "quote": "sharp right flank pain",
+        "kind": "sign",
+        "assertion": "present"
+      },
+      {
+        "name": "costovertebral angle tenderness",
+        "quote": "costovertebral angle tenderness",
+        "kind": "sign",
+        "assertion": "present"
+      },
+      {
+        "name": "rash",
+        "quote": "Denies rash",
+        "kind": "sign",
+        "assertion": "absent"
+      },
+      {
+        "name": "joint pain",
+        "quote": "joint pain",
+        "kind": "symptom",
+        "assertion": "absent"
+      },
+      {
+        "name": "jaundice",
+        "quote": "No jaundice",
+        "kind": "sign",
+        "assertion": "absent"
+      }
+    ]
+  },
+  "tokens_in": 723,
+  "tokens_out": 320,
+  "latency_ms": 24345
+}

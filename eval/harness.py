@@ -57,7 +57,8 @@ def compute_ranking_metrics(
 
         rank = None
         for idx, candidate in enumerate(ranked):
-            if candidate == gt or gt in candidate or candidate in gt:
+            # Exact name match only: "Malaria" must not count as "Severe malaria"
+            if candidate == gt:
                 rank = idx + 1
                 break
 
@@ -73,7 +74,7 @@ def compute_ranking_metrics(
 
         if case.get("must_not_miss_ground_truth"):
             mnm_total += 1
-            if case.get("must_not_miss_retained", True):
+            if case["must_not_miss_retained"]:  # required: no silent default of True
                 mnm_retained += 1
 
         details.append(
@@ -94,3 +95,54 @@ def compute_ranking_metrics(
         must_not_miss_recall=round(mnm_retained / mnm_total, 4) if mnm_total > 0 else 1.0,
         details=details,
     )
+
+
+def run_pipeline(
+    storage: Any,
+    kb: Any,
+    verifiers: list[Any],
+    llm: Any = None,
+    max_rounds: int = 2,
+    calibration_map: dict[str, Any] | None = None,
+    start_state: Any = None,
+) -> tuple[Any, Any]:
+    """Run the real orchestrator on a prepared case graph until checkpoint 2.
+
+    Returns (run, view). Used by every evaluation script, so no variant has its own
+    shortcut implementation of the pipeline.
+    """
+    from src.common.clock import FixedClock, SequentialIdFactory
+    from src.common.types import State
+    from src.graph.client import GraphClient
+    from src.orchestrator.engine import Deps, Run, step
+
+    clock = FixedClock("2026-11-15T10:00:00Z")
+    ids = SequentialIdFactory()
+    deps = Deps(
+        graph_factory=lambda role: GraphClient(
+            role, "eval", storage.encounter_id, storage, clock, ids
+        ),
+        kb=kb,
+        verifiers=verifiers,
+        clock=clock,
+        id_factory=ids,
+        llm=llm,
+        max_rounds=max_rounds,
+        calibration_map=calibration_map,
+    )
+    run = Run(
+        run_id=f"run-{storage.encounter_id}",
+        encounter_id=storage.encounter_id,
+        state=start_state or State.GENERATE,
+    )
+    for _ in range(80):
+        if run.state == State.WAIT_FOR_CLINICIAN:
+            break
+        run = step(run, deps)
+    return run, deps.graph_factory("eval").view()
+
+
+def mnm_retained(view: Any, ground_truth: str) -> bool:
+    """True when a must-not-miss ground-truth diagnosis is still visible (not ruled out)."""
+    gt = ground_truth.strip().lower()
+    return any(h.name.lower() == gt and h.status != "ruled_out" for h in view.hypotheses)

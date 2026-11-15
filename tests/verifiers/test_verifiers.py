@@ -127,7 +127,8 @@ def test_kb_link_checker(kb, sample_graph):
         round=1,
     )
     v2 = checker.verify(claim_refute, sample_graph, kb)
-    assert v2.result == VerdictResult.SUPPORT  # The refute relation is supported by LR- = 0.8 < 1
+    # Absent finding with LR- = 0.8 is evidence AGAINST the hypothesis (08 section 1)
+    assert v2.result == VerdictResult.REFUTE
     assert v2.kb_entry == "lr-0053"
 
     # Claim: Unreviewed finding

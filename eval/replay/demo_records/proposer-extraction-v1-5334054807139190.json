@@ -1,0 +1,54 @@
+{
+  "cache_key": "proposer-extraction-v1-5334054807139190",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "extraction:v1",
+  "inputs": {
+    "document_text": "35yo female brought with acute high fever with chills and altered sensorium. Family reports progressive confusion since morning. Scleral icterus present. Denies neck stiffness.",
+    "document_type": "clinical_note"
+  },
+  "output": {
+    "extracted_items": [
+      {
+        "name": "acute high fever",
+        "quote": "35yo female brought with acute high fever with chills and altered sensorium.",
+        "kind": "symptom",
+        "assertion": "present"
+      },
+      {
+        "name": "chills",
+        "quote": "35yo female brought with acute high fever with chills and altered sensorium.",
+        "kind": "symptom",
+        "assertion": "present"
+      },
+      {
+        "name": "altered sensorium",
+        "quote": "35yo female brought with acute high fever with chills and altered sensorium.",
+        "kind": "sign",
+        "assertion": "present"
+      },
+      {
+        "name": "progressive confusion",
+        "quote": "Family reports progressive confusion since morning.",
+        "kind": "symptom",
+        "assertion": "present",
+        "onset_day": -1
+      },
+      {
+        "name": "scleral icterus",
+        "quote": "Scleral icterus present.",
+        "kind": "sign",
+        "assertion": "present"
+      },
+      {
+        "name": "neck stiffness",
+        "quote": "Denies neck stiffness.",
+        "kind": "sign",
+        "assertion": "absent"
+      }
+    ]
+  },
+  "tokens_in": 720,
+  "tokens_out": 296,
+  "latency_ms": 13071
+}

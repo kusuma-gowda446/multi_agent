@@ -138,4 +138,4 @@ def test_proposer_fallback_on_llm_error(tmp_path):
     assert res.failed is True
     assert len(res.candidates) == 0
     assert len(res.claims) == 0
-    assert "Replay response not found" in (res.error_message or "")
+    assert "No recorded response" in (res.error_message or "")

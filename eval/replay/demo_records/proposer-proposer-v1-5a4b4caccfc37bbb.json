@@ -1,0 +1,149 @@
+{
+  "cache_key": "proposer-proposer-v1-5a4b4caccfc37bbb",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "proposer:v1",
+  "inputs": {
+    "context": {
+      "age": 28,
+      "sex": "male",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 4,
+      "occupation": null
+    },
+    "confirmed_findings": [
+      {
+        "id": "f-0001",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Headache",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0003",
+        "display": "Myalgia",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0004",
+        "display": "Diffuse flushing",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0005",
+        "display": "Petechial spots",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0006",
+        "display": "Cough",
+        "assertion": "absent",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0007",
+        "display": "Neck stiffness",
+        "assertion": "absent",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0001",
+        "display": "Platelets",
+        "assertion": "present",
+        "value": 45.0,
+        "unit": "10*3/uL"
+      },
+      {
+        "id": "f-lab-0002",
+        "display": "Leukocytes",
+        "assertion": "present",
+        "value": 2.8,
+        "unit": "10*3/uL"
+      },
+      {
+        "id": "f-lab-0003",
+        "display": "Hematocrit",
+        "assertion": "present",
+        "value": 48.0,
+        "unit": "%"
+      }
+    ],
+    "existing_hypotheses": [],
+    "round": 1
+  },
+  "output": {
+    "candidates": [
+      {
+        "name": "Dengue Fever",
+        "rationale": "The patient presents with fever, headache, myalgia, diffuse flushing, and petechial spots. Additionally, the laboratory findings show thrombocytopenia (platelets count of 45.0 x10^3/uL) and leukopenia (leukocytes count of 2.8 x10^3/uL), which are consistent with dengue fever."
+      },
+      {
+        "name": "Leptospirosis",
+        "rationale": "The patient presents with acute fever, myalgia, and petechial spots, which can be seen in leptospirosis. The absence of cough and neck stiffness further supports this diagnosis as these symptoms are not typically associated with the disease."
+      },
+      {
+        "name": "Malaria",
+        "rationale": "The patient presents with fever, headache, myalgia, and petechial spots which can be seen in malaria. Additionally, the presence of thrombocytopenia (platelets count of 45.0 x10^3/uL) is consistent with this diagnosis."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0001",
+        "hypothesis_name": "Dengue Fever",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom in dengue fever."
+      },
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Headache can be present in leptospirosis."
+      },
+      {
+        "finding_id": "f-0003",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Myalgia is a common symptom of malaria."
+      },
+      {
+        "finding_id": "f-0005",
+        "hypothesis_name": "Dengue Fever",
+        "proposed_relation": "supports",
+        "reason": "Petechial spots are often seen in dengue fever due to thrombocytopenia."
+      },
+      {
+        "finding_id": "f-lab-0001",
+        "hypothesis_name": "Dengue Fever",
+        "proposed_relation": "supports",
+        "reason": "Thrombocytopenia (platelets count of 45.0 x10^3/uL) is a hallmark finding in dengue fever."
+      },
+      {
+        "finding_id": "f-lab-0002",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Leukopenia (leukocytes count of 2.8 x10^3/uL) can be seen in leptospirosis."
+      }
+    ]
+  },
+  "tokens_in": 1115,
+  "tokens_out": 654,
+  "latency_ms": 20958
+}

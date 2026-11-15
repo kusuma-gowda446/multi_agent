@@ -1,0 +1,117 @@
+{
+  "cache_key": "proposer-devils-advocate-v1-1f659d7d401ceef8",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "devils-advocate:v1",
+  "inputs": {
+    "context": {
+      "age": 24,
+      "sex": "female",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 2,
+      "occupation": null
+    },
+    "top_hypotheses": [
+      {
+        "name": "Acute pyelonephritis",
+        "band": "MODERATE",
+        "p_calibrated": 0.466070720859571
+      },
+      {
+        "name": "Non-specific viral fever",
+        "band": "MODERATE",
+        "p_calibrated": 0.30000000000000004
+      },
+      {
+        "name": "Dengue",
+        "band": "LOW",
+        "p_calibrated": 0.13043478260869565
+      },
+      {
+        "name": "Enteric fever",
+        "band": "LOW",
+        "p_calibrated": 0.12
+      },
+      {
+        "name": "Urinary tract infection",
+        "band": "LOW",
+        "p_calibrated": 0.08000000000000002
+      }
+    ],
+    "unexplained_findings": [
+      {
+        "id": "f-0001",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Chill",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0005",
+        "display": "Costovertebral angle tenderness",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0002",
+        "display": "Creatinine",
+        "assertion": "present",
+        "value": 1.1,
+        "unit": "mg/dL"
+      }
+    ],
+    "round": 2
+  },
+  "output": {
+    "alternative_candidates": [
+      {
+        "name": "Acute glomerulonephritis",
+        "rationale": "This condition can present with fever and costovertebral angle tenderness, and may explain the elevated creatinine level."
+      },
+      {
+        "name": "Rickettsial infection (e.g., scrub typhus)",
+        "rationale": "Rickettsial infections are known to cause fever, chills, and can lead to renal involvement which might explain the elevated creatinine."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0001",
+        "hypothesis_name": "Acute glomerulonephritis",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom in acute glomerulonephritis."
+      },
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Rickettsial infection (e.g., scrub typhus)",
+        "proposed_relation": "supports",
+        "reason": "Chills are a common symptom in rickettsial infections."
+      },
+      {
+        "finding_id": "f-0005",
+        "hypothesis_name": "Acute glomerulonephritis",
+        "proposed_relation": "supports",
+        "reason": "Costovertebral angle tenderness can be present in acute glomerulonephritis."
+      },
+      {
+        "finding_id": "f-lab-0002",
+        "hypothesis_name": "Rickettsial infection (e.g., scrub typhus)",
+        "proposed_relation": "supports",
+        "reason": "Renal involvement in rickettsial infections can lead to elevated creatinine."
+      }
+    ]
+  },
+  "tokens_in": 1013,
+  "tokens_out": 390,
+  "latency_ms": 28265
+}

@@ -1,0 +1,28 @@
+{
+  "cache_key": "judge-citation-entailment-v1-4213e82bf20f6885",
+  "role": "judge",
+  "model": "qwen2.5:7b-instruct",
+  "prompt_ref": "citation-entailment:v1",
+  "inputs": {
+    "claim": {
+      "claim_id": "claim-llm-0002",
+      "finding_id": "f-0002",
+      "hypothesis": "leptospirosis",
+      "proposed_relation": "supports"
+    },
+    "chunk": {
+      "chunk_id": "kerala-lepto-s2-p06",
+      "guideline": "Kerala State Guidelines on Prevention and Clinical Management of Leptospirosis",
+      "section": "Section 2.2: Agrarian Exposure",
+      "text": "Occupational immersion in waterlogged paddy fields or flood waters constitutes high-risk exposure for Leptospira interrogans transmission."
+    }
+  },
+  "output": {
+    "entails": true,
+    "quote": "Occupational immersion in waterlogged paddy fields or flood waters constitutes high-risk exposure for Leptospira interrogans transmission.",
+    "rationale": "The quoted text directly supports the proposed relation by stating that occupational immersion in waterlogged environments, such as paddy fields or flood waters, is a high-risk exposure for Leptospira interrogans, which is the causative agent of leptospirosis."
+  },
+  "tokens_in": 498,
+  "tokens_out": 98,
+  "latency_ms": 1864
+}

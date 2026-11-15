@@ -6,15 +6,14 @@
     "Kusuma (Control, screen and measurement)",
     "Poojitha (Data path, privacy and security)",
     "Deepa (Knowledge and numbers)",
-    "Hema (Reasoning and verifiers)",
-    "Dr. Raknapid (Senior Clinical Lead)"
+    "Hema (Reasoning and verifiers)"
   ],
   "scope": "Acute Febrile Illness (AFI) in South Asia (Dengue, Scrub Typhus, Leptospirosis, Severe Malaria, Enteric Fever, UTI/Pyelonephritis, Drug-Induced Fever)",
-  "evaluation_level": "L2: Offline end-to-end on local retrospective cases",
+  "evaluation_level": "L2 pipeline smoke test on synthetic vignettes (no retrospective cases yet)",
   "frozen_test_set": {
     "path": "eval/data/local_fever_cases.json",
-    "sha256": "6417e123f50af1bc816434e70ec5bdacd258da29f0d47532e70318834c54a05c",
-    "description": "De-identified retrospective fever cases with dual-clinician ground truth adjudication"
+    "sha256": "83bc9f93cd22278820773efea749d705a53a4c5e068b1bb6fde67e3788b832ff",
+    "description": "Synthetic fever vignettes written by the team. Ground truth set by the authors, not adjudicated by clinicians (docs/VALIDATION.md I-05)"
   },
   "primary_endpoints": {
     "must_not_miss_recall": {

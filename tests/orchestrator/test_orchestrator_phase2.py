@@ -4,7 +4,6 @@ Owner: Kusuma (Control, screen and measurement).
 """
 
 from src.common.clock import FixedClock, SequentialIdFactory
-from src.common.llm import LLMClient
 from src.common.models import (
     Concept,
     Confirmation,
@@ -22,6 +21,7 @@ from src.verifiers.kb_link_checker import KBLinkChecker
 from src.verifiers.lab_interpreter import LabInterpreter
 from src.verifiers.mnm_checker import MNMChecker
 from src.verifiers.timeline_checker import TimelineChecker
+from tests.fakes.fake_llm import FakeLLMClient
 
 
 def test_orchestrator_phase2_llm_proposer_and_budget(tmp_path):
@@ -85,12 +85,7 @@ def test_orchestrator_phase2_llm_proposer_and_budget(tmp_path):
 
     kb = KB.load("kb")
     corpus = GuidelineCorpus.load("corpus/fever_guidelines.yaml")
-    llm = LLMClient(
-        prompts_dir=tmp_path / "prompts",
-        records_dir=tmp_path / "records",
-        outbound_log_path=tmp_path / "outbound.jsonl",
-        clock=clock,
-    )
+    llm = FakeLLMClient(tmp_path)
 
     verifiers = [
         KBLinkChecker(),
@@ -132,6 +127,10 @@ def test_orchestrator_phase2_llm_proposer_and_budget(tmp_path):
     view = graph_factory("orchestrator").view()
     hyp_names = [h.name for h in view.hypotheses]
     assert "Dengue" in hyp_names
+    assert "Chikungunya" in hyp_names  # LLM candidate, unscored (no KB prior)
+    chik = next(h for h in view.hypotheses if h.name == "Chikungunya")
+    assert chik.origin == ["LLM"] and chik.p_calibrated is None
+    assert "ProposerOutput" in llm.calls
     assert len(view.claims) > 0
     assert len(run.top_history) >= 1
     assert len(run.recommendations) > 0

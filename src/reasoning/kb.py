@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel
 
 from src.common.errors import SchemaValidationError
-from src.common.models import LREntry, PatientContext
+from src.common.models import Concept, Finding, LREntry, PatientContext
 
 
 class MNMEntry(BaseModel):
@@ -72,6 +72,44 @@ class FindingGroup(BaseModel):
     version: str
 
 
+class LabDerivation(BaseModel):
+    """Rule that turns an interpreted lab value into clinical evidence (kb/lab_derivations.yaml)."""
+
+    loinc: str
+    concept: Concept
+    present_when: list[str]
+    absent_when: list[str]
+
+
+class Evidence(BaseModel):
+    """One piece of clinical evidence derived from a finding, as the KB sees it."""
+
+    finding_id: str
+    code: str
+    display: str
+    present: bool
+
+
+class Link(BaseModel):
+    """A KB likelihood-ratio entry matched to one finding's evidence."""
+
+    entry: LREntry
+    evidence: Evidence
+
+    @property
+    def lr(self) -> float | None:
+        return self.entry.lr_positive if self.evidence.present else self.entry.lr_negative
+
+
+def age_band(age: int) -> str:
+    """Map an age in years to the KB prior age band."""
+    if age < 18:
+        return "0-17"
+    if age <= 60:
+        return "18-60"
+    return "61+"
+
+
 class KB:
     """Read-only clinical knowledge base at runtime."""
 
@@ -84,6 +122,7 @@ class KB:
         mnm_lists: dict[str, list[MNMEntry]],
         tests_list: list[TestEntry],
         lab_ranges: dict[str, LabRange] | None = None,
+        lab_derivations: list[LabDerivation] | None = None,
     ):
         self.version = version
         self._priors = priors
@@ -92,6 +131,7 @@ class KB:
         self._mnm_lists = mnm_lists
         self._tests = tests_list
         self._lab_ranges = lab_ranges or self._default_lab_ranges()
+        self._lab_derivations = lab_derivations or []
 
     @classmethod
     def load(cls, path: str = "kb/") -> "KB":
@@ -102,7 +142,7 @@ class KB:
 
         lr_schema = None
         if lr_schema_file.exists():
-            with open(lr_schema_file) as f:
+            with open(lr_schema_file, encoding="utf-8") as f:
                 lr_schema = json.load(f)
 
         # 1. Load Priors
@@ -197,6 +237,14 @@ class KB:
                         )
                     )
 
+        # 6. Lab value -> clinical evidence rules
+        derivations: list[LabDerivation] = []
+        deriv_file = kb_path / "lab_derivations.yaml"
+        if deriv_file.exists():
+            with open(deriv_file, encoding="utf-8") as f:
+                raw = yaml.safe_load(f) or {}
+            derivations = [LabDerivation.model_validate(r) for r in raw.get("rules", [])]
+
         version = priors[0].version if priors else "kb-0.1"
         return cls(
             version=version,
@@ -205,6 +253,7 @@ class KB:
             finding_groups=finding_groups,
             mnm_lists=mnm_lists,
             tests_list=tests_list,
+            lab_derivations=derivations,
         )
 
     def prior(
@@ -215,23 +264,120 @@ class KB:
         season: str = "monsoon",
         region: str = "south_india",
     ) -> float | None:
-        """Query disease prior probability matching patient context."""
-        for p in self._priors:
-            if (
-                (p.disease_name.lower() == disease.lower() or p.disease_snomed == disease)
-                and p.complaint == complaint
-                and p.age_band == age_band
-                and p.season == season
-                and p.region == region
-            ):
-                return p.prior
-        # Coarse fallback: match by disease and complaint alone
-        for p in self._priors:
-            if (
-                p.disease_name.lower() == disease.lower() or p.disease_snomed == disease
-            ) and p.complaint == complaint:
-                return p.prior
+        """Query disease prior probability matching patient context exactly."""
+        value, _exact = self.prior_match(disease, complaint, age_band, season, region)
+        return value
+
+    def prior_match(
+        self,
+        disease: str,
+        complaint: str,
+        age_band: str,
+        season: str,
+        region: str,
+    ) -> tuple[float | None, bool]:
+        """Return (prior, exact_match).
+
+        When no row matches the full context, the first row for the same disease and
+        complaint is returned with exact_match=False, so the caller can warn the clinician
+        that the prior comes from a different age band, season or region.
+        """
+        same_disease = [
+            p
+            for p in self._priors
+            if (p.disease_name.lower() == disease.lower() or p.disease_snomed == disease)
+            and p.complaint == complaint
+        ]
+        for p in same_disease:
+            if p.age_band == age_band and p.season == season and p.region == region:
+                return p.prior, True
+        if same_disease:
+            return same_disease[0].prior, False
+        return None, False
+
+    def evidence_for(self, finding: Finding) -> list[Evidence]:
+        """Turn a finding into the clinical evidence the KB reasons about.
+
+        - Symptoms, signs, exposures and categorical test results: the finding itself,
+          when its assertion is present or absent.
+        - Numeric lab values: only the concepts derived through kb/lab_derivations.yaml.
+          The raw lab code is never evidence, so a normal creatinine can never count as
+          "elevated creatinine".
+        """
+        rules = [r for r in self._lab_derivations if r.loinc == finding.code.code]
+        if (
+            finding.kind in ("lab", "vital")
+            and finding.value is not None
+            and (rules or finding.code.system == "LOINC")
+        ):
+            out: list[Evidence] = []
+            for rule in rules:
+                if finding.interpretation is None:
+                    continue
+                if finding.interpretation in rule.present_when:
+                    present = True
+                elif finding.interpretation in rule.absent_when:
+                    present = False
+                else:
+                    continue
+                out.append(
+                    Evidence(
+                        finding_id=finding.id,
+                        code=rule.concept.code,
+                        display=rule.concept.display,
+                        present=present,
+                    )
+                )
+            return out
+
+        if finding.assertion not in ("present", "absent"):
+            return []
+        return [
+            Evidence(
+                finding_id=finding.id,
+                code=finding.code.code,
+                display=finding.code.display,
+                present=finding.assertion == "present",
+            )
+        ]
+
+    def find_link(self, disease: str, finding: Finding) -> Link | None:
+        """Find the reviewed individual (non-combined) LR entry linking a finding to a disease."""
+        for ev in self.evidence_for(finding):
+            for entry in self._lrs:
+                if entry.is_group_combined:
+                    continue
+                if not (
+                    entry.disease.display.lower() == disease.lower()
+                    or entry.disease.code == disease
+                ):
+                    continue
+                if entry.finding.code == ev.code or entry.finding.display.lower() == (
+                    ev.display.lower()
+                ):
+                    return Link(entry=entry, evidence=ev)
         return None
+
+    def combined_group_entry(self, disease: str, group_id: str) -> LREntry | None:
+        """Return the combined-pattern LR entry for a finding group and disease, if any."""
+        for entry in self._lrs:
+            if (
+                entry.is_group_combined
+                and entry.finding_group == group_id
+                and (
+                    entry.disease.display.lower() == disease.lower()
+                    or entry.disease.code == disease
+                )
+            ):
+                return entry
+        return None
+
+    def group_member_codes(self, group_id: str) -> set[str]:
+        """Codes of every member of a finding group."""
+        grp = self._finding_groups.get(group_id)
+        if not grp:
+            return set()
+        return {m.get("code", "") for m in grp.members}
 
     def likelihood_ratios(self) -> list[LREntry]:
         """Return all reviewed likelihood ratios in KB."""
@@ -289,7 +435,11 @@ class KB:
         if not matched:
             matched = [p for p in self._priors if p.complaint == complaint]
         matched.sort(key=lambda x: x.prior, reverse=True)
-        return [p.disease_name for p in matched[:k]]
+        names: list[str] = []
+        for p in matched:
+            if p.disease_name not in names:
+                names.append(p.disease_name)
+        return names[:k]
 
     def tests(self, disease: str | None = None) -> list[TestEntry]:
         """List tests, optionally filtered by target disease."""

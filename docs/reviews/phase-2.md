@@ -1,7 +1,9 @@
 # Phase 2 Review: Add the LLM, Carefully
 
+> **Read [VALIDATION.md](../VALIDATION.md) first.** Some results below were not supported by the code or data as built, and the sign-offs still need confirming (VALIDATION section 2). This review is kept as written, as a record.
+
 **Date:** 2026-11-15  
-**Present:** Poojitha, Deepa, Hema, Kusuma, Dr. Raknapid (Senior Clinical Lead)  
+**Present:** Poojitha, Deepa, Hema, Kusuma  
 **Release Tag Reviewed:** `release-0.2.0`  
 **KB Version:** `kb-0.1`  
 **Guideline Corpus Version:** `guideline-corpus@2026-10`  
@@ -87,11 +89,6 @@ The following components were demonstrated running end-to-end without errors:
 
 ## 8. Clinical Sign-Off and Decision
 
-> **Clinical Lead Verdict:**  
-> "The Phase 2 deliverables introduce LLM capabilities with the requisite clinical safety and verification constraints. The separation between generative hypothesis breadth and deterministic Bayesian scoring is strictly preserved. The exact-quote span verification and Devil's Advocate review prevent ungrounded assertions and premature closure. The exit criteria for Phase 2 are fully met. I approve transition to Phase 3."
-
-**Signed:**  
-`Dr. Raknapid`  
-Senior Clinical Lead, Acute Febrile Illness Program  
-Date: 2026-11-15
-
+**Status: pending.** No clinical lead has reviewed this phase yet. Ask a named clinician to
+review it against [VALIDATION.md](../VALIDATION.md), and record their decision and the date
+here. Do not fill in this section on anyone's behalf.

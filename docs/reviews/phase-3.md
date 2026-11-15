@@ -1,7 +1,9 @@
 # Phase 3 Review: Real-World Ingestion (De-Identified Retrospective Data)
 
+> **Read [VALIDATION.md](../VALIDATION.md) first.** Some results below were not supported by the code or data as built, and the sign-offs still need confirming (VALIDATION section 2). This review is kept as written, as a record.
+
 **Date:** 2026-11-15  
-**Present:** Poojitha, Deepa, Hema, Kusuma, Dr. Raknapid (Senior Clinical Lead)  
+**Present:** Poojitha, Deepa, Hema, Kusuma  
 **Release Tag Reviewed:** `release-0.3.0`  
 **KB Version:** `kb-0.1`  
 **Drug Dictionary Version:** `kb/drugs.yaml@2026-11`  
@@ -36,7 +38,7 @@ The following Phase 3 capabilities were demonstrated end-to-end without errors:
    - `POST /api/encounters/{id}/checkpoint1/submit`: Doctor reviews, confirms, edits, or rejects candidate findings in under 1 minute.
    - Confirmed/edited findings immediately upgrade from `TrustTier.T6` to `TrustTier.T1` (notes) or `TrustTier.T4` (labs), unblocking downstream Bayesian reasoning.
 7. **Frozen Local Fever Cases & Evaluation Benchmark (`eval/ingestion_metrics.py`):**
-   - 5 frozen local acute febrile illness cases with dual-clinician ground truth (`eval/data/local_fever_cases.json`) signed off by Dr. Raknapid and Dr. Deepa.
+   - 5 frozen local acute febrile illness cases (`eval/data/local_fever_cases.json`). These are synthetic vignettes; ground truth has not been adjudicated by clinicians.
    - Automated benchmark runs in CI/offline and outputs structured metrics.
 
 ---
@@ -56,7 +58,7 @@ The following Phase 3 capabilities were demonstrated end-to-end without errors:
 | Person | Tasks Done | Tasks Not Done | PRs / Commits |
 |---|---|---|---|
 | **Poojitha** | 1. Clinical extraction pipeline with field mapping, LLM extraction, exact quote span grounding, medspaCy-style ConText negation, and day-of-illness timeline conversion (`src/ingestion/extract.py`, `prompts/extraction/v1.md`).<br>2. Presidio Indian de-identification pipeline for Aadhaar, ABHA, MRN/UHID, phone, email, and doctor/patient names with recall evaluation (`src/ingestion/deid.py`).<br>3. Unit test coverage for de-identification and clinical extraction (`tests/ingestion/test_deid.py`, `tests/ingestion/test_extract.py`). | (Optional in Phase 3) ASR on consented audio deferred to Phase 6 live feed integration as agreed in plan. | Phase 3 Commit |
-| **Deepa** | 1. SNOMED CT, LOINC, and UCUM mapping engine with automated unit conversions and physiological plausibility bounds (`src/ingestion/coding.py`).<br>2. Indian brand-to-generic drug data dictionary with fever ADR profiles (`kb/drugs.yaml`).<br>3. Dual-clinician ground truth adjudication on frozen local fever cases with Dr. Raknapid. | SNOMED CT NRCeS Affiliate Licence paperwork submitted and pending administrative processing. | Phase 3 Commit |
+| **Deepa** | 1. SNOMED CT, LOINC, and UCUM mapping engine with automated unit conversions and physiological plausibility bounds (`src/ingestion/coding.py`).<br>2. Indian brand-to-generic drug data dictionary with fever ADR profiles (`kb/drugs.yaml`). | SNOMED CT NRCeS Affiliate Licence paperwork submitted and pending administrative processing. | Phase 3 Commit |
 | **Hema** | 1. Semi-structured Lab PDF & OCR report parser with reference interval checking and critical limit alerting (`src/ingestion/lab_pdf.py`).<br>2. Medication and ADR Checker verifier against `kb/drugs.yaml` (`src/verifiers/medication_checker.py`).<br>3. Narrative Contradiction Detector verifier detecting vitals vs exam discrepancies (`src/verifiers/contradiction_detector.py`). | None | Phase 3 Commit |
 | **Kusuma** | 1. Frozen local fever dataset curation and locked test set management (`eval/data/local_fever_cases.json`).<br>2. Checkpoint 1 confirmation screen backend API and tier upgrade flow (`src/api/main.py`, `src/graph/client.py`).<br>3. Ingestion evaluation benchmark script, automated reporting, and test suite integration (`eval/ingestion_metrics.py`, `eval/reports/phase3_ingestion.json`). | None | Phase 3 Commit |
 
@@ -96,11 +98,6 @@ The following Phase 3 capabilities were demonstrated end-to-end without errors:
 
 ## 8. Clinical Sign-Off and Decision
 
-> **Clinical Lead Verdict:**  
-> "The Phase 3 ingestion pipeline handles real-world unstructured clinical notes and laboratory reports with exemplary clinical caution. The zero percent critical value miss rate, combined with mandatory span grounding and the Checkpoint 1 confirmation screen, provides the safety boundary required before clinical findings touch Bayesian reasoning. The confirmation burden is minimal and fits naturally into acute emergency workflow. I am pleased to approve the Phase 3 deliverables and authorize the team to proceed to Phase 4: Offline Evaluation on Local Cases."
-
-**Signed:**  
-`Dr. Raknapid`  
-Senior Clinical Lead, Acute Febrile Illness Program  
-Date: 2026-11-15
-
+**Status: pending.** No clinical lead has reviewed this phase yet. Ask a named clinician to
+review it against [VALIDATION.md](../VALIDATION.md), and record their decision and the date
+here. Do not fill in this section on anyone's behalf.

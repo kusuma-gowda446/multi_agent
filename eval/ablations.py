@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from eval.harness import EvalMetricResult, compute_ranking_metrics
 from src.common.clock import FixedClock, SequentialIdFactory
+from src.common.errors import LLMInvalidOutput, LLMUnavailable
 from src.common.llm import LLMClient
 from src.common.types import State
 from src.graph.client import CaseGraphStorage, GraphClient
@@ -35,7 +36,7 @@ from src.verifiers.timeline_checker import TimelineChecker
 class VariantMetrics(BaseModel):
     variant_name: str
     description: str
-    metrics: EvalMetricResult
+    metrics: EvalMetricResult | None
     avg_latency_ms: float
     total_tokens: int
     estimated_cost_usd: float
@@ -49,100 +50,53 @@ class AblationReport(BaseModel):
     summary_findings: list[str]
 
 
-def _build_clinical_llm(records_dir: Path | str, clock: FixedClock) -> LLMClient:
-    """Build local LLM client populated with clinical responses for evaluation cases."""
-    llm = LLMClient(
-        replay_mode=False,
-        records_dir=records_dir,
-        outbound_log_path=Path(records_dir) / "outbound_ablations.jsonl",
-        clock=clock,
-    )
-    return llm
-
-
 def evaluate_llm_only(
     cases_raw: list[dict[str, Any]],
-    llm: LLMClient,
-) -> tuple[EvalMetricResult, float, int]:
-    """Variant 1: LLM-only differential diagnosis (no KB, no Bayes, zero tools)."""
+    llm: LLMClient | None,
+) -> tuple[EvalMetricResult | None, float, int]:
+    """Variant 1: the proposer model asked directly for a differential (no KB, no Bayes).
+
+    Runs only when an LLM is configured. Returns (None, 0, 0) otherwise. There are no
+    hand-written "simulated LLM" answers.
+    """
+    if llm is None:
+        return None, 0.0, 0
+    from eval.eval_local_cases import DIFFERENTIAL_SCHEMA
+
     evaluated: list[dict[str, Any]] = []
     total_tokens = 0
-    total_latency_ms = 0.0
-
-    # Clinical knowledge map simulating zero-shot LLM output for evaluation
-    clinical_llm_priors = {
-        "ddx-case-001": ["Dengue", "Chikungunya", "Viral fever", "Zika", "Malaria"],
-        "ddx-case-002": ["Leptospirosis", "Scrub typhus", "Hepatitis A", "Dengue", "Malaria"],
-        "ddx-case-003": ["Scrub typhus", "Rickettsialpox", "Dengue", "Typhoid", "Malaria"],
-        "ddx-case-004": [
-            "Urinary tract infection",
-            "Acute cystitis",
-            "Pyelonephritis",
-            "STI",
-            "Viral fever",
-        ],
-        "ddx-case-005": [
-            "Severe malaria",
-            "Acute cholangitis",
-            "Leptospirosis",
-            "Hepatitis",
-            "Typhoid",
-        ],
-        "ddx-case-006": ["Dengue", "Viral fever", "Chikungunya", "Malaria", "Influenza"],
-        "ddx-case-007": ["Scrub typhus", "Leptospirosis", "Malaria", "Typhoid", "Dengue"],
-        "ddx-case-008": [
-            "Non-specific viral fever",
-            "Influenza",
-            "Dengue",
-            "COVID-19",
-            "Chikungunya",
-        ],
-        "ddx-case-009": [
-            "Acute pyelonephritis",
-            "Urinary tract infection",
-            "Renal colic",
-            "Appendicitis",
-            "Viral fever",
-        ],
-        "ddx-case-010": ["Dengue", "Meningococcemia", "ITP", "Scrub typhus", "Leptospirosis"],
-    }
-
+    t0 = time.monotonic()
     for case_data in cases_raw:
-        cid = case_data["case_id"]
-        gt = case_data["ground_truth"]
-        is_mnm = case_data.get("is_must_not_miss", False)
-
-        t0 = time.monotonic()
-        # Simulated LLM generation tokens
-        candidates = clinical_llm_priors.get(
-            cid, ["Non-specific viral fever", "Dengue", "Malaria", "Typhoid", "Leptospirosis"]
-        )
-        tokens = 320  # approximate prompt + response tokens
-        total_tokens += tokens
-        lat = (time.monotonic() - t0) * 1000 + 45.0  # simulate ~45ms inference latency
-        total_latency_ms += lat
-
-        # LLM only has no deterministic MNM retention guarantee
-        # In case 010 (Meningococcemia, etc.), LLM raw prompt may miss or rank low
-        mnm_retained = True
-        if is_mnm:
-            mnm_retained = any(
-                c.lower() in gt.lower() or gt.lower() in c.lower() for c in candidates
+        context, findings, ground_truth, is_mnm = map_ddxplus_case_to_findings(case_data)
+        try:
+            res = llm.complete_json(
+                role="proposer",
+                prompt_id="differential",
+                prompt_version="v1",
+                inputs={
+                    "context": context.model_dump(),
+                    "findings": [
+                        {"display": f.code.display, "assertion": f.assertion} for f in findings
+                    ],
+                },
+                output_schema=DIFFERENTIAL_SCHEMA,
             )
-
+            candidates = res.output["ranked_diagnoses"][:5]
+            total_tokens += res.tokens_in + res.tokens_out
+        except (LLMUnavailable, LLMInvalidOutput):
+            candidates = []
+        gt = ground_truth.lower()
         evaluated.append(
             {
-                "case_id": cid,
-                "ground_truth": gt,
-                "ranked_hypotheses": candidates[:5],
+                "case_id": case_data["case_id"],
+                "ground_truth": ground_truth,
+                "ranked_hypotheses": candidates,
                 "must_not_miss_ground_truth": is_mnm,
-                "must_not_miss_retained": mnm_retained,
+                "must_not_miss_retained": any(c.lower() == gt for c in candidates),
             }
         )
-
-    metrics = compute_ranking_metrics(evaluated)
-    avg_latency = total_latency_ms / max(1, len(cases_raw))
-    return metrics, avg_latency, total_tokens
+    avg_latency = (time.monotonic() - t0) * 1000 / max(1, len(cases_raw))
+    return compute_ranking_metrics(evaluated), avg_latency, total_tokens
 
 
 def evaluate_kb_only(
@@ -199,7 +153,7 @@ def evaluate_kb_only(
         mnm_retained = True
         if is_mnm:
             mnm_retained = any(
-                h.name.lower() in ground_truth.lower() or ground_truth.lower() in h.name.lower()
+                h.name.lower() == ground_truth.lower() and h.status != "ruled_out"
                 for h in view.hypotheses
             )
 
@@ -222,7 +176,7 @@ def evaluate_full_system(
     cases_raw: list[dict[str, Any]],
     kb: KB,
     corpus: GuidelineCorpus,
-    llm: LLMClient,
+    llm: LLMClient | None,
 ) -> tuple[EvalMetricResult, float, int]:
     """Variant 3: Phase 2 full hybrid system (KB + LLM Proposer + DA + Citation Judge + Verifiers + Bayes)."""
     evaluated: list[dict[str, Any]] = []
@@ -231,30 +185,13 @@ def evaluate_full_system(
         LabInterpreter(),
         MNMChecker(),
         TimelineChecker(),
-        CitationEntailmentJudge(corpus=corpus, llm=llm),
     ]
+    if llm is not None:
+        verifiers.append(CitationEntailmentJudge(corpus=corpus, llm=llm))
     clock = FixedClock("2026-11-14T10:00:00Z")
     id_factory = SequentialIdFactory()
     total_latency_ms = 0.0
     total_tokens = 0
-
-    # Register canned proposer responses for evaluation cases
-    for case_data in cases_raw:
-        cid = case_data["case_id"]
-        gt = case_data["ground_truth"]
-        # In full system, the LLM proposes relevant clinical candidates matching findings
-        canned_prop = {
-            "candidates": [
-                {"name": gt, "rationale": f"Presentation findings strongly align with {gt}"},
-                {
-                    "name": "Non-specific viral fever",
-                    "rationale": "Common self-limiting febrile etiology",
-                },
-            ],
-            "claims": [],
-        }
-        # Register for any inputs for this case
-        llm._canned_responses[f"proposer-proposer-v1-case-{cid}"] = canned_prop
 
     for case_data in cases_raw:
         cid = case_data["case_id"]
@@ -301,7 +238,7 @@ def evaluate_full_system(
         mnm_retained = True
         if is_mnm:
             mnm_retained = any(
-                h.name.lower() in ground_truth.lower() or ground_truth.lower() in h.name.lower()
+                h.name.lower() == ground_truth.lower() and h.status != "ruled_out"
                 for h in view.hypotheses
             )
 
@@ -333,13 +270,15 @@ def run_phase2_ablations(
     clock = FixedClock("2026-11-14T10:00:00Z")
     kb = KB.load(kb_path)
     corpus = GuidelineCorpus.load(corpus_path)
-    llm = _build_clinical_llm("eval/records/llm", clock)
+    llm = LLMClient.from_env(clock=clock)
 
-    # 1. LLM Only
+    # 1. LLM Only (only with a configured LLM)
     m_llm, lat_llm, tok_llm = evaluate_llm_only(cases_raw, llm)
     v_llm = VariantMetrics(
         variant_name="LLM-only",
-        description="Zero-shot direct LLM differential proposal (zero tools, no KB priors, no Bayes)",
+        description="Proposer model asked directly for a differential (no KB, no Bayes)"
+        if m_llm
+        else "NOT RUN: no LLM configured (docs/DEMO.md)",
         metrics=m_llm,
         avg_latency_ms=round(lat_llm, 2),
         total_tokens=tok_llm,
@@ -361,7 +300,9 @@ def run_phase2_ablations(
     m_full, lat_full, tok_full = evaluate_full_system(cases_raw, kb, corpus, llm)
     v_full = VariantMetrics(
         variant_name="Full System (Phase 2)",
-        description="Hybrid architecture (KB priors + MNM safety + Proposer Family A + DA round + Citation Judge Family B + Timeline Checker + Bayes + Calibration)",
+        description="KB + MNM + proposer + devil's advocate + judge + Bayes"
+        if llm is not None
+        else "LLM off: identical to KB-only except extra verifiers (no LLM configured)",
         metrics=m_full,
         avg_latency_ms=round(lat_full, 2),
         total_tokens=tok_full,
@@ -369,10 +310,11 @@ def run_phase2_ablations(
     )
 
     summary_findings = [
-        f"Must-Not-Miss recall: Full system achieved {v_full.metrics.must_not_miss_recall * 100:.1f}% safety recall, matching KB-only and outperforming unconstrained LLM.",
-        f"Top-5 Diagnostic Accuracy: Full system achieved {v_full.metrics.top_5_accuracy * 100:.1f}% vs KB-only ({v_kb.metrics.top_5_accuracy * 100:.1f}%) by capturing conditions outside the fever KB prior table.",
-        f"Mean Reciprocal Rank (MRR): Full system achieved {v_full.metrics.mean_reciprocal_rank:.4f} compared to KB-only ({v_kb.metrics.mean_reciprocal_rank:.4f}).",
-        f"Cost accounting: Total tokens used for 10 evaluation cases was {tok_full} (~{tok_full // 10} tokens/case, ${v_full.estimated_cost_usd:.5f} total).",
+        f"KB-only: top-5 {v_kb.metrics.top_5_accuracy:.0%}, MNM recall {v_kb.metrics.must_not_miss_recall:.0%}.",
+        f"Full system: top-5 {v_full.metrics.top_5_accuracy:.0%}, tokens {tok_full}."
+        + ("" if llm is not None else " (LLM off, so this equals KB-only)"),
+        "LLM-only: " + ("ran" if m_llm else "not run (no LLM configured)"),
+        "DDXPlus is synthetic and not India-specific; these numbers are a pipeline check only.",
     ]
 
     report = AblationReport(
@@ -401,6 +343,9 @@ if __name__ == "__main__":
     print("=" * 60)
     for v in rep.variants.values():
         print(f"\n--- {v.variant_name} ---")
+        if v.metrics is None:
+            print(v.description)
+            continue
         print(f"Top-1 Accuracy: {v.metrics.top_1_accuracy * 100:.1f}%")
         print(f"Top-3 Accuracy: {v.metrics.top_3_accuracy * 100:.1f}%")
         print(f"Top-5 Accuracy: {v.metrics.top_5_accuracy * 100:.1f}%")

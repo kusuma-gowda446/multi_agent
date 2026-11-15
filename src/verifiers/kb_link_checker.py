@@ -2,6 +2,12 @@
 
 Owner: Hema (Reasoning agents and checks).
 Docs: docs/08-verification.md section 2 & docs/INTERFACES.md section 8.2.
+
+Verdict meaning follows docs/08 section 1 and docs/07 B2:
+  SUPPORT = the finding, as observed, is evidence FOR the hypothesis (LR > 1)
+  REFUTE  = the finding, as observed, is evidence AGAINST the hypothesis (LR < 1)
+The proposer's claimed relation does not change the verdict. When the proposer claimed
+the opposite direction, the reason records it as a proposer error (08 section 4).
 """
 
 from typing import Any
@@ -12,99 +18,92 @@ from src.reasoning.kb import KB
 from src.verifiers.base import BaseVerifier
 
 
+def hypothesis_name(claim: Claim, view: Any) -> str:
+    """Resolve the hypothesis name for a claim from the case view, else from its id."""
+    if view is not None and hasattr(view, "hypotheses"):
+        for h in view.hypotheses:
+            if h.id == claim.hypothesis_id:
+                return h.name
+    name = claim.hypothesis_id or ""
+    if name.startswith("h-"):
+        name = name[2:].replace("-", " ")
+    return name
+
+
 class KBLinkChecker(BaseVerifier):
     """Deterministic verifier that validates finding-disease links against the reviewed KB."""
 
     name = "kb-link-checker"
-    version = "0.2.0"
+    version = "0.3.0"
     deterministic = True
     handles = frozenset([ClaimType.FINDING_DISEASE_LINK])
 
-    def _do_verify(self, claim: Claim, view: Any, kb: KB) -> Verdict:
-        if not kb:
-            return Verdict(
-                verdict_id=f"v-kblk-{claim.claim_id}",
-                claim_id=claim.claim_id,
-                claim_type=claim.type,
-                result=VerdictResult.UNVERIFIABLE,
-                unverifiable_reason="tool_unavailable",
-                deterministic=True,
-                verifier=f"{self.name}@{self.version}",
-                reason="KB not available",
-            )
-
-        # Lookup disease and finding in KB
-        # Check hypothesis and finding from claim or view
-        disease_name = claim.hypothesis_id
-        if disease_name and disease_name.startswith("h-"):
-            disease_name = disease_name[2:].replace("-", " ")
-
-        finding_key = claim.finding_id or ""
-        # Check if view is provided to get exact finding display or code
-        finding_obj = None
-        if view and hasattr(view, "findings"):
-            for f in view.findings:
-                if f.id == claim.finding_id:
-                    finding_obj = f
-                    finding_key = f.code.code
-                    break
-
-        # Check for group or individual LR entry
-        entry = kb.lr(disease_name, finding_key) or (
-            finding_obj
-            and (
-                kb.lr(disease_name, finding_obj.code.display)
-                or (finding_obj.finding_group and kb.lr(disease_name, finding_obj.finding_group))
-            )
-        )
-
-        if not entry:
-            return Verdict(
-                verdict_id=f"v-kblk-{claim.claim_id}",
-                claim_id=claim.claim_id,
-                claim_type=claim.type,
-                result=VerdictResult.UNVERIFIABLE,
-                unverifiable_reason="no_source_found",
-                deterministic=True,
-                verifier=f"{self.name}@{self.version}",
-                reason=f"No reviewed KB entry for {finding_key} -> {disease_name}",
-            )
-
-        is_present = True
-        if finding_obj:
-            is_present = finding_obj.assertion == "present"
-
-        lr_val = entry.lr_positive if is_present else entry.lr_negative
-        if lr_val is None:
-            lr_val = 1.0
-
-        # Determine SUPPORT or REFUTE
-        # If proposed_relation is supports and LR > 1.0 -> SUPPORT
-        # If proposed_relation is refutes and LR < 1.0 -> SUPPORT
-        # If LR == 1.0 -> UNVERIFIABLE
-        if lr_val > 1.0:
-            result = (
-                VerdictResult.SUPPORT
-                if (claim.proposed_relation != "refutes")
-                else VerdictResult.REFUTE
-            )
-        elif lr_val < 1.0:
-            result = (
-                VerdictResult.REFUTE
-                if (claim.proposed_relation != "refutes")
-                else VerdictResult.SUPPORT
-            )
-        else:
-            result = VerdictResult.UNVERIFIABLE
-
+    def _verdict(self, claim: Claim, result: VerdictResult, reason: str, **kw: Any) -> Verdict:
         return Verdict(
             verdict_id=f"v-kblk-{claim.claim_id}",
             claim_id=claim.claim_id,
             claim_type=claim.type,
             result=result,
-            kb_entry=entry.id,
             deterministic=True,
             verifier=f"{self.name}@{self.version}",
-            reason=f"KB entry {entry.id} reports LR={lr_val} for {entry.finding.display} in {entry.disease.display}",
-            latency_ms=2,
+            reason=reason,
+            **kw,
+        )
+
+    def _do_verify(self, claim: Claim, view: Any, kb: KB) -> Verdict:
+        if not kb:
+            return self._verdict(
+                claim,
+                VerdictResult.UNVERIFIABLE,
+                "KB not available",
+                unverifiable_reason="tool_unavailable",
+            )
+
+        disease = hypothesis_name(claim, view)
+        finding = None
+        if view is not None and hasattr(view, "findings"):
+            finding = next((f for f in view.findings if f.id == claim.finding_id), None)
+        if finding is None:
+            return self._verdict(
+                claim,
+                VerdictResult.UNVERIFIABLE,
+                f"Finding {claim.finding_id} not in case view",
+                unverifiable_reason="no_source_found",
+            )
+
+        link = kb.find_link(disease, finding)
+        if link is None:
+            return self._verdict(
+                claim,
+                VerdictResult.UNVERIFIABLE,
+                f"No reviewed KB entry links {finding.code.display} to {disease}",
+                unverifiable_reason="no_source_found",
+            )
+
+        lr = link.lr
+        status = "present" if link.evidence.present else "absent"
+        if lr is None or lr == 1.0:
+            return self._verdict(
+                claim,
+                VerdictResult.UNVERIFIABLE,
+                f"KB entry {link.entry.id} has no LR for {link.evidence.display} {status}",
+                unverifiable_reason="no_source_found",
+                kb_entry=link.entry.id,
+            )
+
+        result = VerdictResult.SUPPORT if lr > 1.0 else VerdictResult.REFUTE
+        reason = (
+            f"KB entry {link.entry.id}: {link.evidence.display} {status} gives "
+            f"LR={lr} for {link.entry.disease.display}"
+        )
+        expected = "supports" if result == VerdictResult.SUPPORT else "refutes"
+        if claim.proposed_relation and claim.proposed_relation != expected:
+            reason += f" (proposer claimed '{claim.proposed_relation}': proposer error)"
+
+        return self._verdict(
+            claim,
+            result,
+            reason,
+            kb_entry=link.entry.id,
+            latency_ms=1,
         )

@@ -31,8 +31,9 @@ def test_health_check():
 def test_ui_served():
     res = client.get("/ui")
     assert res.status_code == 200
-    assert "MUST-NOT-MISS SAFETY PANEL" in res.text
-    assert "Calibrated Differential Diagnosis" in res.text
+    assert "Must-not-miss" in res.text
+    assert "Checkpoint 1" in res.text
+    assert "/api/encounters" in res.text  # the screen is wired to the live API
 
 
 def test_clinician_screen_endpoint():

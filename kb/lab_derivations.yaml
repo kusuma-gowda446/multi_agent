@@ -1,0 +1,54 @@
+# Lab value -> clinical evidence rules (docs/07 B2, docs/VALIDATION.md finding V-03).
+#
+# A numeric lab result is never evidence by itself. "Platelets 45" is turned into
+# "Thrombocytopenia: present", and "Platelets 210" into "Thrombocytopenia: absent".
+# Interpretations not listed under present_when or absent_when give NO evidence (LR = 1).
+#
+# The KB likelihood ratios are written against the derived concepts below, matched by
+# display name or code. Codes marked LOCAL are placeholders until checked against the
+# licensed SNOMED CT release.
+#
+# Owner: Deepa. Changes need clinical lead review, like any KB entry.
+
+version: kb-0.3
+rules:
+  - loinc: "777-3"            # Platelets
+    concept: {system: SNOMED-CT, code: "267036007", display: "Thrombocytopenia"}
+    present_when: [low, critical_low]
+    absent_when: [normal, high, critical_high]
+
+  - loinc: "6690-2"           # Leukocytes
+    concept: {system: SNOMED-CT, code: "84828003", display: "Leukopenia"}
+    present_when: [low, critical_low]
+    absent_when: [normal, high, critical_high]
+
+  - loinc: "6690-2"           # Leukocytes
+    concept: {system: SNOMED-CT, code: "767023003", display: "Leukocytosis"}
+    present_when: [high, critical_high]
+    absent_when: [normal, low, critical_low]
+
+  - loinc: "2160-0"           # Creatinine
+    concept: {system: LOCAL, code: "derived:elevated-creatinine", display: "Elevated creatinine"}
+    present_when: [high, critical_high]
+    absent_when: [normal, low]
+
+  - loinc: "718-7"            # Hemoglobin: only a critical low counts as severe anaemia
+    concept: {system: LOCAL, code: "derived:severe-anemia", display: "Severe anemia"}
+    present_when: [critical_low]
+    absent_when: [normal, high]
+
+  # Vital signs (same mechanism). Displays match the red flags in must_not_miss/*.yaml.
+  - loinc: "8480-6"           # Systolic blood pressure
+    concept: {system: LOCAL, code: "derived:hypotension", display: "Hypotension"}
+    present_when: [low, critical_low]
+    absent_when: [normal, high, critical_high]
+
+  - loinc: "9279-1"           # Respiratory rate
+    concept: {system: LOCAL, code: "derived:high-respiratory-rate", display: "High respiratory rate"}
+    present_when: [high, critical_high]
+    absent_when: [normal]
+
+  - loinc: "59408-5"          # SpO2
+    concept: {system: LOCAL, code: "derived:hypoxia", display: "Hypoxia"}
+    present_when: [low, critical_low]
+    absent_when: [normal]

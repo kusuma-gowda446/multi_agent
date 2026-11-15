@@ -107,7 +107,7 @@ pip install -r requirements-dev.txt
 ```bash
 cp .env.example .env
 ```
-The default `.env` is pre-configured for local testing.
+The default is `MEDAGENTS_LLM_MODE=off` (KB and deterministic verifiers only). To run with an LLM (local Ollama, the lab server, a hosted API, or offline replay), see [docs/DEMO.md](docs/DEMO.md).
 
 ---
 
@@ -133,7 +133,7 @@ Run all test suites and linter checks:
 ruff check .
 ruff format --check .
 
-# Run all 24 unit and integration tests
+# Run all unit and integration tests
 pytest
 ```
 
@@ -149,6 +149,7 @@ uvicorn src.api.main:app --reload --port 8000
 
 - **Interactive Clinician Screen:** Open [`http://localhost:8000/ui`](http://localhost:8000/ui) in your browser.
 - **API Documentation (Swagger UI):** Open [`http://localhost:8000/docs`](http://localhost:8000/docs).
+- **Demo:** how to run it (with or without an LLM) in [docs/DEMO.md](docs/DEMO.md); what the system can claim in [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ---
 
@@ -160,6 +161,12 @@ To execute the Phase 1 benchmark across synthetic DDXPlus cases:
 python eval/benchmark.py
 ```
 Outputs aggregate Top-1, Top-3, Top-5 accuracy, MRR, and Must-Not-Miss recall to `eval/reports/phase1_benchmark.json`.
+
+To run the Phase 4 local-case evaluation (LLM variants run only when an LLM is configured):
+
+```bash
+python -m eval.eval_local_cases
+```
 
 To explore FHIR resource extraction:
 ```bash
@@ -188,7 +195,7 @@ medagents/
 │   ├── CODING-STANDARDS.md        # Style guide and definition of done
 │   ├── HAZARD-LOG.md              # ISO 14971 risk management log
 │   ├── reviews/                   # Formal phase review sign-offs
-│   │   └── phase-1.md             # Phase 1 sign-off signed by Dr. Raknapid
+│   │   └── phase-1.md             # Phase 1 review (clinical sign-off pending)
 │   └── team/                      # Individual ownership guides
 │       ├── kusuma.md              # Control, UI, and measurement
 │       ├── deepa.md               # Knowledge base and scoring
@@ -249,7 +256,7 @@ medagents/
 | **Deepa** | Knowledge & Numbers | `kb/`, `src/reasoning/kb.py`, `src/reasoning/score.py`, `src/planner/` |
 | **Hema** | Reasoning Agents & Checks | `src/verifiers/`, `src/reasoning/generate.py`, `registry/` |
 | **Poojitha** | Data Path, Privacy & Security | `src/ingestion/`, `src/graph/`, `scripts/`, `schemas/finding.schema.json` |
-| **Dr. Raknapid** | Clinical Lead | Ground truth adjudication, must-not-miss curation, phase sign-off |
+| **Clinical lead (to be named)** | Clinical Lead | Ground truth adjudication, must-not-miss curation, phase sign-off |
 
 ---
 
@@ -260,4 +267,4 @@ For in-depth explanations of every component, refer to the documentation in [`do
 - **New to the project?** Start with [docs/READING-GUIDE.md](docs/READING-GUIDE.md) and [docs/GLOSSARY.md](docs/GLOSSARY.md).
 - **Architecture & Interfaces:** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/INTERFACES.md](docs/INTERFACES.md).
 - **Detailed Clinical Walkthrough:** See [docs/WORKED-EXAMPLE.md](docs/WORKED-EXAMPLE.md).
-- **Formal Sign-off Records:** Review the completed [Phase 1 Review](docs/reviews/phase-1.md) signed by Dr. Raknapid.
+- **Phase reviews:** [docs/reviews/](docs/reviews/). Clinical sign-off is pending for every phase; read [docs/VALIDATION.md](docs/VALIDATION.md) first.

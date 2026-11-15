@@ -41,7 +41,7 @@ def test_timeline_checker_test_safety_window():
         claim_id="c-ns1-day3",
         encounter_id="enc-time-1",
         type=ClaimType.TEST_SAFETY,
-        test_code="29463-7",
+        test_code="loc-dengue-ns1",
         proposed_by="checker@rules",
     )
     verdict_day3 = checker.verify(claim_day3, client_day3.view(), kb)
@@ -73,7 +73,7 @@ def test_timeline_checker_test_safety_window():
         claim_id="c-ns1-day8",
         encounter_id="enc-time-2",
         type=ClaimType.TEST_SAFETY,
-        test_code="29463-7",
+        test_code="loc-dengue-ns1",
         proposed_by="checker@rules",
     )
     verdict_day8 = checker.verify(claim_day8, client_day8.view(), kb)

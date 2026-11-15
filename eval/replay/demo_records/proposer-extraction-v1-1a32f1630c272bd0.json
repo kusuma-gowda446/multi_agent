@@ -1,0 +1,61 @@
+{
+  "cache_key": "proposer-extraction-v1-1a32f1630c272bd0",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "extraction:v1",
+  "inputs": {
+    "document_text": "Patient works in flooded paddy field work in Wayanad. Presents with 5 days high fever, rigors, conjunctival suffusion, and marked calf muscle tenderness. Scleral icterus noted. No eschar seen.",
+    "document_type": "clinical_note"
+  },
+  "output": {
+    "extracted_items": [
+      {
+        "name": "flooded paddy field work",
+        "quote": "works in flooded paddy field work in Wayanad",
+        "kind": "exposure",
+        "assertion": "present"
+      },
+      {
+        "name": "high fever",
+        "quote": "5 days high fever",
+        "kind": "symptom",
+        "assertion": "present",
+        "onset_day": -5,
+        "duration_days": 5
+      },
+      {
+        "name": "rigors",
+        "quote": "rigors",
+        "kind": "symptom",
+        "assertion": "present"
+      },
+      {
+        "name": "conjunctival suffusion",
+        "quote": "conjunctival suffusion",
+        "kind": "sign",
+        "assertion": "present"
+      },
+      {
+        "name": "calf muscle tenderness",
+        "quote": "marked calf muscle tenderness",
+        "kind": "sign",
+        "assertion": "present"
+      },
+      {
+        "name": "scleral icterus",
+        "quote": "Scleral icterus noted",
+        "kind": "sign",
+        "assertion": "present"
+      },
+      {
+        "name": "eschar",
+        "quote": "No eschar seen",
+        "kind": "sign",
+        "assertion": "absent"
+      }
+    ]
+  },
+  "tokens_in": 733,
+  "tokens_out": 317,
+  "latency_ms": 15818
+}

@@ -70,16 +70,38 @@ def dispatch(
             )
             continue
 
-        verdicts_for_claim: list[Verdict] = []
-        for v in eligible_verifiers:
+        def run(v: Verifier, claim: Claim = claim) -> Verdict:
             cached = cache.get(claim, kb.version, v.version)
             if cached:
-                verdicts_for_claim.append(cached)
-                continue
-
+                return cached
             verdict = v.verify(claim, view, kb)
             cache.put(claim, kb.version, v.version, verdict)
-            verdicts_for_claim.append(verdict)
+            return verdict
+
+        # Deterministic verifiers first. LLM judges run only when no deterministic verifier
+        # decided, and only for claims an LLM proposed (08 section 3: the Citation Entailment
+        # Judge is used when the KB has no entry). KB-generated claims always have an entry.
+        verdicts_for_claim = [run(v) for v in eligible_verifiers if v.deterministic]
+        decided = any(
+            vd.result in (VerdictResult.SUPPORT, VerdictResult.REFUTE) for vd in verdicts_for_claim
+        )
+        llm_proposed = claim.proposed_by.startswith(("proposer", "devils-advocate"))
+        if not decided and llm_proposed:
+            verdicts_for_claim += [run(v) for v in eligible_verifiers if not v.deterministic]
+        if not verdicts_for_claim:
+            final_verdicts.append(
+                Verdict(
+                    verdict_id=f"v-skip-{claim.claim_id}",
+                    claim_id=claim.claim_id,
+                    claim_type=claim.type,
+                    result=VerdictResult.UNVERIFIABLE,
+                    unverifiable_reason="no_source_found",
+                    deterministic=True,
+                    verifier="dispatcher@0.2.0",
+                    reason="No deterministic verifier decided and the claim was not LLM-proposed",
+                )
+            )
+            continue
 
         # Disagreement and conflict resolution (08 section 4)
         # Rule 1: Deterministic verifier wins over LLM-judged verifier

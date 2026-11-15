@@ -140,6 +140,11 @@ class Hypothesis(BaseModel):
     round: int = Field(default=0, ge=0)
 
 
+def hypothesis_id(name: str) -> str:
+    """Stable hypothesis id from a diagnosis name, shared by every component."""
+    return "h-" + "-".join(name.lower().replace("/", " ").split())
+
+
 class Claim(BaseModel):
     """One claim submitted to verifiers (schemas/claim.schema.json)."""
 

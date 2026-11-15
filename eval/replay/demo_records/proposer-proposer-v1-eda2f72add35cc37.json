@@ -1,0 +1,163 @@
+{
+  "cache_key": "proposer-proposer-v1-eda2f72add35cc37",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "proposer:v1",
+  "inputs": {
+    "context": {
+      "age": 52,
+      "sex": "male",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 5,
+      "occupation": null
+    },
+    "confirmed_findings": [
+      {
+        "id": "f-0001",
+        "display": "Paddy field work",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0003",
+        "display": "Chill",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0004",
+        "display": "Conjunctival suffusion",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0005",
+        "display": "Calf muscle tenderness",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0006",
+        "display": "Scleral icterus",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0007",
+        "display": "Eschar",
+        "assertion": "absent",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0001",
+        "display": "Bilirubin.total",
+        "assertion": "present",
+        "value": 4.8,
+        "unit": "mg/dL"
+      },
+      {
+        "id": "f-lab-0002",
+        "display": "Creatinine",
+        "assertion": "present",
+        "value": 2.9,
+        "unit": "mg/dL"
+      },
+      {
+        "id": "f-lab-0003",
+        "display": "Platelets",
+        "assertion": "present",
+        "value": 62.0,
+        "unit": "10*3/uL"
+      }
+    ],
+    "existing_hypotheses": [],
+    "round": 1
+  },
+  "output": {
+    "candidates": [
+      {
+        "name": "Leptospirosis",
+        "rationale": "The patient's occupation involving paddy field work, fever, chills, conjunctival suffusion, calf muscle tenderness, and laboratory findings of elevated bilirubin and creatinine are consistent with leptospirosis."
+      },
+      {
+        "name": "Malaria",
+        "rationale": "Acute fever, chills, scleral icterus, thrombocytopenia, and elevated total bilirubin levels in a patient from South India during the monsoon season are indicative of malaria."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0001",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Paddy field work is a risk factor for leptospirosis."
+      },
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom of malaria."
+      },
+      {
+        "finding_id": "f-0003",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Chills are often associated with leptospirosis."
+      },
+      {
+        "finding_id": "f-0004",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Conjunctival suffusion is a known sign of leptospirosis."
+      },
+      {
+        "finding_id": "f-0005",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Calf muscle tenderness can be seen in leptospirosis."
+      },
+      {
+        "finding_id": "f-0006",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Scleral icterus is indicative of malaria, especially with elevated bilirubin levels."
+      },
+      {
+        "finding_id": "f-lab-0001",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Elevated total bilirubin is consistent with leptospirosis."
+      },
+      {
+        "finding_id": "f-lab-0002",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Elevated creatinine levels can be seen in the renal involvement of leptospirosis."
+      },
+      {
+        "finding_id": "f-lab-0003",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Thrombocytopenia is a common finding in malaria."
+      }
+    ]
+  },
+  "tokens_in": 1122,
+  "tokens_out": 681,
+  "latency_ms": 24542
+}

@@ -11,8 +11,8 @@ from pydantic import BaseModel, Field
 
 from src.common.clock import Clock, IdFactory
 from src.common.llm import LLMClient
-from src.common.models import Claim, Hypothesis
-from src.common.types import ClaimType, State, TrustTier
+from src.common.models import Claim, Hypothesis, hypothesis_id
+from src.common.types import ClaimType, State, TrustTier, VerdictResult
 from src.graph.client import GraphClient
 from src.orchestrator.dispatch import VerdictCache, dispatch
 from src.planner.tests import TestRecommendation
@@ -50,6 +50,9 @@ class Run(BaseModel):
     recommendations: list[TestRecommendation] = Field(default_factory=list)
     question_recommendations: list[QuestionRecommendation] = Field(default_factory=list)
     top_history: list[list[str]] = Field(default_factory=list)
+    escalations: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    proposer_status: str | None = None
 
 
 class Deps:
@@ -65,6 +68,7 @@ class Deps:
         llm: LLMClient | None = None,
         verdict_cache: VerdictCache | None = None,
         max_rounds: int = 2,
+        calibration_map: dict[str, Any] | None = None,
     ):
         self.graph_factory = graph_factory
         self.kb = kb
@@ -74,6 +78,13 @@ class Deps:
         self.llm = llm
         self.verdict_cache = verdict_cache or VerdictCache()
         self.max_rounds = max_rounds
+        # None = uncalibrated: p_calibrated equals p_raw and the screen says so (07 B5)
+        self.calibration_map = calibration_map
+
+
+def _warn(run: "Run", message: str) -> None:
+    if message not in run.warnings:
+        run.warnings.append(message)
 
 
 def step(run: Run, deps: Deps) -> Run:
@@ -94,7 +105,10 @@ def step(run: Run, deps: Deps) -> Run:
         # Check if there are unconfirmed findings in the case graph
         client = deps.graph_factory("orchestrator")
         view = client.view()
-        has_pending = any(f.trust_tier == TrustTier.T6 for f in view.findings)
+        has_pending = any(
+            f.trust_tier == TrustTier.T6 and f.confirmation.status != "rejected"
+            for f in view.findings
+        )
         if has_pending and run.paused_reason != "checkpoint_1_cleared":
             run.state = State.CONFIRM
         else:
@@ -119,48 +133,50 @@ def step(run: Run, deps: Deps) -> Run:
     elif run.state == State.GENERATE:
         client = deps.graph_factory("orchestrator")
         view = client.view()
-
-        # Propose candidate hypotheses from KB priors, strong finding links, and MNM (07 A1)
         complaint = view.context.presenting_complaint
-        kb_candidates = deps.kb.candidates_by_prior(complaint, view.context, k=10)
-
-        # Any disease where a confirmed present finding has a strong link (LR+ >= 2.0) (07 A1)
-        for f in view.findings:
-            if f.assertion == "present" and f.trust_tier != TrustTier.T6:
-                for lr_entry in deps.kb.likelihood_ratios():
-                    finding_match = (
-                        lr_entry.finding.display.lower() == f.code.display.lower()
-                        or lr_entry.finding.code == f.code.code
-                    )
-                    if finding_match and (lr_entry.lr_positive or 1.0) >= 2.0:
-                        d_name = lr_entry.disease.display
-                        if d_name not in kb_candidates:
-                            kb_candidates.append(d_name)
-
         mnm_entries = deps.kb.must_not_miss(complaint)
+        mnm_names = {m.name.lower() for m in mnm_entries}
 
-        # Register hypotheses if not already present
+        # KB lookup (07 A1): top priors, plus any disease a confirmed present finding
+        # links to with LR+ >= 2
+        kb_candidates = deps.kb.candidates_by_prior(complaint, view.context, k=10)
+        for f in view.confirmed_findings():
+            for ev in deps.kb.evidence_for(f):
+                if not ev.present:
+                    continue
+                for entry in deps.kb.likelihood_ratios():
+                    if entry.is_group_combined:
+                        continue
+                    same = (
+                        entry.finding.code == ev.code
+                        or entry.finding.display.lower() == ev.display.lower()
+                    )
+                    if same and (entry.lr_positive or 1.0) >= 2.0:
+                        if entry.disease.display not in kb_candidates:
+                            kb_candidates.append(entry.disease.display)
+
         existing_names = {h.name.lower() for h in view.hypotheses}
         for cand in kb_candidates:
             if cand.lower() not in existing_names:
-                is_mnm = any(m.name.lower() in cand.lower() for m in mnm_entries)
+                is_mnm = cand.lower() in mnm_names
                 client.add_hypothesis(
                     Hypothesis(
-                        id=f"h-{cand.lower().replace(' ', '-')}",
+                        id=hypothesis_id(cand),
                         encounter_id=run.encounter_id,
                         name=cand,
-                        origin=["KB"] if not is_mnm else ["KB", "MNM"],
+                        origin=["KB", "MNM"] if is_mnm else ["KB"],
                         must_not_miss=is_mnm,
                         round=run.round,
                     )
                 )
                 existing_names.add(cand.lower())
 
+        # Must-not-miss list (07 A2): always added
         for mnm in mnm_entries:
             if mnm.name.lower() not in existing_names:
                 client.add_hypothesis(
                     Hypothesis(
-                        id=f"h-{mnm.name.lower().replace(' ', '-')}",
+                        id=hypothesis_id(mnm.name),
                         encounter_id=run.encounter_id,
                         name=mnm.name,
                         origin=["MNM"],
@@ -170,47 +186,87 @@ def step(run: Run, deps: Deps) -> Run:
                 )
                 existing_names.add(mnm.name.lower())
 
-        # Propose candidate hypotheses and links from LLM (Phase 2)
+        # LLM proposer (07 A3), round 1 only; failure degrades to KB + MNM (09 section 1)
         if deps.llm is not None and run.round == 1:
             prop_res = propose_candidates(view, deps.llm, deps.id_factory, round_num=run.round)
             run.budget.tokens_left = max(0, run.budget.tokens_left - prop_res.tokens_used)
             run.budget.time_seconds_left = max(
                 0.0, run.budget.time_seconds_left - (prop_res.latency_ms / 1000.0)
             )
+            if prop_res.failed:
+                _warn(
+                    run,
+                    f"LLM proposer unavailable ({prop_res.error_message}); KB and must-not-miss candidates only",
+                )
+            else:
+                run.proposer_status = f"ok ({len(prop_res.candidates)} candidates)"
+            known_ids = {f.id for f in view.findings}
             for cand in prop_res.candidates:
                 if cand.name.lower() not in existing_names:
                     client.add_hypothesis(cand)
                     existing_names.add(cand.name.lower())
-
-            fresh_view = client.view()
-            existing_claim_keys = {(c.finding_id, c.hypothesis_id) for c in fresh_view.claims}
             for cl in prop_res.claims:
-                key = (cl.finding_id, cl.hypothesis_id)
-                if key not in existing_claim_keys:
+                if cl.finding_id in known_ids:  # the proposer may only cite given finding ids
                     client.add_claim(cl)
-                    existing_claim_keys.add(key)
 
-        # Propose claims for verified findings
+        # KB-generated link claims: only pairs the KB actually has an entry for
         fresh_view = client.view()
-        existing_claim_keys = {(c.finding_id, c.hypothesis_id) for c in fresh_view.claims}
+        existing_keys = {
+            (c.type, c.finding_id, c.hypothesis_id)
+            for c in fresh_view.claims
+            if c.proposed_by.startswith("generator")
+        }
         for hyp in fresh_view.hypotheses:
             for f in fresh_view.confirmed_findings():
-                key = (f.id, hyp.id)
-                if key not in existing_claim_keys:
-                    relation = "supports" if f.assertion == "present" else "refutes"
-                    client.add_claim(
-                        Claim(
-                            claim_id=deps.id_factory.new_id("claim"),
-                            encounter_id=run.encounter_id,
-                            type=ClaimType.FINDING_DISEASE_LINK,
-                            finding_id=f.id,
-                            hypothesis_id=hyp.id,
-                            proposed_relation=relation,
-                            proposed_by="generator@kb-lookup",
-                            round=run.round,
-                        )
+                key = (ClaimType.FINDING_DISEASE_LINK, f.id, hyp.id)
+                if key in existing_keys:
+                    continue
+                link = deps.kb.find_link(hyp.name, f)
+                if link is None:
+                    continue
+                client.add_claim(
+                    Claim(
+                        claim_id=deps.id_factory.new_id("claim"),
+                        encounter_id=run.encounter_id,
+                        type=ClaimType.FINDING_DISEASE_LINK,
+                        finding_id=f.id,
+                        hypothesis_id=hyp.id,
+                        proposed_relation="supports" if link.evidence.present else "refutes",
+                        proposed_by="generator@kb-lookup",
+                        round=run.round,
                     )
-                    existing_claim_keys.add(key)
+                )
+                existing_keys.add(key)
+
+        # Lab interpretation claims, once per lab finding
+        for f in fresh_view.confirmed_findings():
+            key = (ClaimType.LAB_INTERPRETATION, f.id, None)
+            if f.kind == "lab" and f.value is not None and key not in existing_keys:
+                client.add_claim(
+                    Claim(
+                        claim_id=deps.id_factory.new_id("claim"),
+                        encounter_id=run.encounter_id,
+                        type=ClaimType.LAB_INTERPRETATION,
+                        finding_id=f.id,
+                        proposed_by="generator@lab-check",
+                        round=run.round,
+                    )
+                )
+                existing_keys.add(key)
+
+        # Must-not-miss status claims, every round: red flags may appear at any time
+        for hyp in fresh_view.hypotheses:
+            if hyp.must_not_miss and hyp.status == "active":
+                client.add_claim(
+                    Claim(
+                        claim_id=deps.id_factory.new_id("claim-mnm"),
+                        encounter_id=run.encounter_id,
+                        type=ClaimType.MNM_STATUS,
+                        hypothesis_id=hyp.id,
+                        proposed_by="generator@mnm-list",
+                        round=run.round,
+                    )
+                )
 
         run.state = State.VERIFY
         return run
@@ -219,9 +275,10 @@ def step(run: Run, deps: Deps) -> Run:
     elif run.state == State.VERIFY:
         client = deps.graph_factory("orchestrator")
         view = client.view()
-        # Dispatch claims
+        verified = {v.claim_id for v in view.verdicts}
+        pending = [c for c in view.claims if c.claim_id not in verified]
         verdicts = dispatch(
-            claims=view.claims,
+            claims=pending,
             verifiers=deps.verifiers,
             view=view,
             kb=deps.kb,
@@ -237,55 +294,82 @@ def step(run: Run, deps: Deps) -> Run:
     elif run.state == State.SCORE:
         client = deps.graph_factory("scorer")
         view = client.view()
-        verdicts_by_finding: dict[Any, Any] = {}
+
+        # One verdict per (finding, hypothesis); deterministic verdicts win (08 section 4)
+        verdict_map: dict[tuple[str, str], Any] = {}
         for c in view.claims:
+            if c.type != ClaimType.FINDING_DISEASE_LINK or not c.finding_id or not c.hypothesis_id:
+                continue
             v = view.verdict_for(c.claim_id)
-            if v and c.finding_id:
-                if c.hypothesis_id:
-                    verdicts_by_finding[(c.finding_id, c.hypothesis_id)] = v
-                    verdicts_by_finding[(c.finding_id, c.hypothesis_id.lower())] = v
-                verdicts_by_finding[c.finding_id] = v
+            if v is None:
+                continue
+            key = (c.finding_id, c.hypothesis_id)
+            current = verdict_map.get(key)
+            if current is None or (v.deterministic and not current.deterministic):
+                verdict_map[key] = v
 
         for hyp in view.hypotheses:
             score_res = score(
                 hypothesis=hyp,
                 confirmed_findings=view.confirmed_findings(),
-                verdicts_by_finding_id=verdicts_by_finding,
+                verdicts=verdict_map,
                 kb=deps.kb,
                 context=view.context,
             )
-            if score_res:
-                p_cal = calibrate(score_res.p_raw)
-                client.update_scores(
-                    hypothesis_id=hyp.id,
-                    prior=score_res.prior,
-                    p_raw=score_res.p_raw,
-                    p_calibrated=p_cal,
-                    band=band(p_cal),
-                    lr_trail=score_res.lr_trail,
-                    because=[lr.verdict_id for lr in score_res.lr_trail],
+            if score_res is None:
+                continue
+            p_cal = calibrate(score_res.p_raw, deps.calibration_map)
+            client.update_scores(
+                hypothesis_id=hyp.id,
+                prior=score_res.prior,
+                p_raw=score_res.p_raw,
+                p_calibrated=p_cal,
+                band=band(p_cal),
+                lr_trail=score_res.lr_trail,
+                because=[lr.verdict_id for lr in score_res.lr_trail],
+            )
+            if not score_res.prior_exact_match:
+                _warn(run, f"Prior for {hyp.name} is not for this age band, season or region")
+            for kb_id in score_res.flagged_kb_entries:
+                _warn(
+                    run,
+                    f"KB entry {kb_id} disagrees with its verdict direction: flagged for review",
                 )
 
-        # Check Escalation Rules (09 section 3)
+        # Escalation rules (09 section 3)
         fresh_view = client.view()
-        escalate_reason = None
-
-        # Check critical lab values or red flags
+        reasons: list[str] = []
         for f in fresh_view.confirmed_findings():
             if f.interpretation in ("critical_low", "critical_high"):
-                escalate_reason = (
-                    f"Critical lab value confirmed: {f.code.display} ({f.value} {f.unit})"
-                )
-                break
-
-        # Check MNM threshold
+                reasons.append(f"Critical value confirmed: {f.code.display} {f.value} {f.unit}")
+        for c in fresh_view.claims:
+            if c.type == ClaimType.MNM_STATUS and c.round == run.round:
+                v = fresh_view.verdict_for(c.claim_id)
+                if v and v.result == VerdictResult.SUPPORT:
+                    reasons.append(f"Red flag: {v.reason}")
+        thresholds = {
+            m.name.lower(): m.alert_threshold
+            for m in deps.kb.must_not_miss(fresh_view.context.presenting_complaint)
+        }
         for h in fresh_view.hypotheses:
-            if h.must_not_miss and (h.p_calibrated or 0.0) >= 0.10:
-                escalate_reason = f"Must-not-miss alert: {h.name} posterior crossed alert threshold"
-                break
+            limit = thresholds.get(h.name.lower())
+            # "Crosses" the threshold: evidence moved it above. A prior already at the
+            # threshold would alert on every patient (alert fatigue, 11 section 2.2).
+            crossed = (
+                limit is not None
+                and h.prior is not None
+                and h.prior < limit
+                and (h.p_calibrated or 0.0) >= limit
+            )
+            if h.must_not_miss and crossed:
+                reasons.append(
+                    f"Must-not-miss {h.name} at {h.p_calibrated:.0%}, above its alert threshold {limit:.0%}"
+                )
 
-        if escalate_reason:
-            run.escalation_banner = escalate_reason
+        new_reasons = [r for r in reasons if r not in run.escalations]
+        if new_reasons:
+            run.escalations.extend(new_reasons)
+            run.escalation_banner = " | ".join(run.escalations)
             run.state = State.ESCALATE
         else:
             run.state = State.LOOP_CHECK
@@ -293,7 +377,7 @@ def step(run: Run, deps: Deps) -> Run:
 
     # 8. ESCALATE
     elif run.state == State.ESCALATE:
-        # Escalation alert recorded, proceed with loop check
+        # The alert is shown first; the analysis continues (09 section 1)
         run.state = State.LOOP_CHECK
         return run
 
@@ -301,17 +385,17 @@ def step(run: Run, deps: Deps) -> Run:
     elif run.state == State.LOOP_CHECK:
         client = deps.graph_factory("orchestrator")
         view = client.view()
-        top_names = [h.name for h in view.top_hypotheses(k=5)]
+        top_names = sorted(h.name for h in view.top_hypotheses(k=5))
         run.top_history.append(top_names)
 
-        # Stop rule 1: Top 5 unchanged for 2 consecutive rounds
+        # Stop rule 1: the same top-5 set for 2 rounds in a row
         is_stable = len(run.top_history) >= 2 and run.top_history[-1] == run.top_history[-2]
 
-        # Stop rule 2: Round limit
+        # Stop rule 2: round limit
         if is_stable or run.round >= deps.max_rounds:
             run.state = State.PLAN
         else:
-            # Round 2: Devil's advocate challenge for unexplained findings (07 A4)
+            # Devil's advocate challenge for unexplained findings (07 A4)
             if deps.llm is not None and run.round == 1:
                 unex = unexplained_findings(view, top_k=5)
                 if unex:
@@ -322,21 +406,17 @@ def step(run: Run, deps: Deps) -> Run:
                     run.budget.time_seconds_left = max(
                         0.0, run.budget.time_seconds_left - (da_res.latency_ms / 1000.0)
                     )
+                    if da_res.failed:
+                        _warn(run, f"Devil's advocate round unavailable ({da_res.error_message})")
                     existing_names = {h.name.lower() for h in view.hypotheses}
+                    known_ids = {f.id for f in view.findings}
                     for cand in da_res.candidates:
                         if cand.name.lower() not in existing_names:
                             client.add_hypothesis(cand)
                             existing_names.add(cand.name.lower())
-
-                    fresh_view = client.view()
-                    existing_claim_keys = {
-                        (c.finding_id, c.hypothesis_id) for c in fresh_view.claims
-                    }
                     for cl in da_res.claims:
-                        key = (cl.finding_id, cl.hypothesis_id)
-                        if key not in existing_claim_keys:
+                        if cl.finding_id in known_ids:
                             client.add_claim(cl)
-                            existing_claim_keys.add(key)
 
             run.round += 1
             run.state = State.GENERATE

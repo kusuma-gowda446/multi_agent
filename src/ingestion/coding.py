@@ -4,6 +4,8 @@ Owner: Deepa (Knowledge and numbers).
 Docs: docs/02-ingestion.md section 1 Step 4 & docs/team/deepa.md Phase 3 task 1.
 """
 
+import hashlib
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel
@@ -38,8 +40,9 @@ CONCEPT_MAP: dict[str, Concept] = {
     "rigors": Concept(system="SNOMED-CT", code="43724002", display="Chill"),
     "paddy field work": Concept(system="SNOMED-CT", code="224363007", display="Paddy field work"),
     "agricultural work": Concept(system="SNOMED-CT", code="224363007", display="Paddy field work"),
+    # 40468003 is the code for Leptospirosis itself, so it cannot code the exposure.
     "flood water exposure": Concept(
-        system="SNOMED-CT", code="40468003", display="Flood water exposure"
+        system="LOCAL", code="loc-flood-water-exposure", display="Flood water exposure"
     ),
     # Vitals
     "temperature": Concept(system="LOINC", code="8310-5", display="Body temperature"),
@@ -59,6 +62,15 @@ CONCEPT_MAP: dict[str, Concept] = {
     "thrombocytopenia": Concept(system="LOINC", code="777-3", display="Platelets"),
     "leukocytes": Concept(system="LOINC", code="6690-2", display="Leukocytes"),
     "wbc": Concept(system="LOINC", code="6690-2", display="Leukocytes"),
+    "wbc count": Concept(system="LOINC", code="6690-2", display="Leukocytes"),
+    "leukocyte count": Concept(system="LOINC", code="6690-2", display="Leukocytes"),
+    "total leukocyte count": Concept(system="LOINC", code="6690-2", display="Leukocytes"),
+    "tlc": Concept(system="LOINC", code="6690-2", display="Leukocytes"),
+    "abdominal pain": Concept(system="SNOMED-CT", code="21522001", display="Abdominal pain"),
+    "conjunctival suffusion": Concept(
+        system="SNOMED-CT", code="271795006", display="Conjunctival suffusion"
+    ),
+    "breathlessness": Concept(system="LOCAL", code="loc-breathlessness", display="Breathlessness"),
     "leukopenia": Concept(system="LOINC", code="6690-2", display="Leukocytes"),
     "hemoglobin": Concept(system="LOINC", code="718-7", display="Hemoglobin"),
     "hematocrit": Concept(system="LOINC", code="4544-3", display="Hematocrit"),
@@ -69,11 +81,13 @@ CONCEPT_MAP: dict[str, Concept] = {
     "alt": Concept(system="LOINC", code="1742-6", display="ALT"),
     "aspartate aminotransferase": Concept(system="LOINC", code="1920-8", display="AST"),
     "ast": Concept(system="LOINC", code="1920-8", display="AST"),
-    "dengue ns1": Concept(system="LOINC", code="29463-7", display="Dengue NS1 Ag"),
+    "dengue ns1": Concept(system="LOCAL", code="loc-dengue-ns1", display="Dengue NS1 positive"),
     "malaria blood smear": Concept(system="LOINC", code="32585-2", display="Malaria blood smear"),
 }
 
 # Standard Lab Reference Ranges and Critical Limits
+# These are TEXTBOOK DEFAULTS (source="kb-default"), not our laboratory's ranges. Replace
+# them with the local lab's reference and critical ranges before any real-data use (docs/02).
 # Plausibility: [min_physiologic, max_physiologic]
 # Reference range: [normal_low, normal_high]
 # Critical limits: (crit_low, crit_high)
@@ -82,7 +96,7 @@ LAB_SPECIFICATIONS: dict[str, dict[str, Any]] = {
         "name": "Platelets",
         "standard_unit": "10*3/uL",
         "physiologic_range": (0.0, 2500.0),
-        "normal_range": ReferenceRange(low=150.0, high=450.0, source="local-lab"),
+        "normal_range": ReferenceRange(low=150.0, high=450.0, source="kb-default"),
         "critical_low": 20.0,
         "critical_high": 1000.0,
     },
@@ -90,7 +104,7 @@ LAB_SPECIFICATIONS: dict[str, dict[str, Any]] = {
         "name": "Leukocytes",
         "standard_unit": "10*3/uL",
         "physiologic_range": (0.1, 150.0),
-        "normal_range": ReferenceRange(low=4.0, high=11.0, source="local-lab"),
+        "normal_range": ReferenceRange(low=4.0, high=11.0, source="kb-default"),
         "critical_low": 1.5,
         "critical_high": 30.0,
     },
@@ -98,7 +112,7 @@ LAB_SPECIFICATIONS: dict[str, dict[str, Any]] = {
         "name": "Hemoglobin",
         "standard_unit": "g/dL",
         "physiologic_range": (1.0, 25.0),
-        "normal_range": ReferenceRange(low=12.0, high=16.0, source="local-lab"),
+        "normal_range": ReferenceRange(low=12.0, high=16.0, source="kb-default"),
         "critical_low": 6.0,
         "critical_high": 20.0,
     },
@@ -106,7 +120,7 @@ LAB_SPECIFICATIONS: dict[str, dict[str, Any]] = {
         "name": "Total Bilirubin",
         "standard_unit": "mg/dL",
         "physiologic_range": (0.1, 60.0),
-        "normal_range": ReferenceRange(low=0.2, high=1.2, source="local-lab"),
+        "normal_range": ReferenceRange(low=0.2, high=1.2, source="kb-default"),
         "critical_low": None,
         "critical_high": 15.0,
     },
@@ -114,15 +128,71 @@ LAB_SPECIFICATIONS: dict[str, dict[str, Any]] = {
         "name": "Creatinine",
         "standard_unit": "mg/dL",
         "physiologic_range": (0.1, 30.0),
-        "normal_range": ReferenceRange(low=0.6, high=1.2, source="local-lab"),
+        "normal_range": ReferenceRange(low=0.6, high=1.2, source="kb-default"),
         "critical_low": None,
         "critical_high": 4.0,
+    },
+    "4544-3": {  # Hematocrit
+        "name": "Hematocrit",
+        "standard_unit": "%",
+        "physiologic_range": (5.0, 80.0),
+        "normal_range": ReferenceRange(low=36.0, high=50.0, source="kb-default"),
+        "critical_low": 20.0,
+        "critical_high": 60.0,
+    },
+    "1742-6": {  # ALT
+        "name": "ALT",
+        "standard_unit": "U/L",
+        "physiologic_range": (1.0, 20000.0),
+        "normal_range": ReferenceRange(low=7.0, high=56.0, source="kb-default"),
+        "critical_low": None,
+        "critical_high": None,
+    },
+    "1920-8": {  # AST
+        "name": "AST",
+        "standard_unit": "U/L",
+        "physiologic_range": (1.0, 20000.0),
+        "normal_range": ReferenceRange(low=8.0, high=48.0, source="kb-default"),
+        "critical_low": None,
+        "critical_high": None,
+    },
+    "8480-6": {  # Systolic blood pressure
+        "name": "Systolic blood pressure",
+        "standard_unit": "mm[Hg]",
+        "physiologic_range": (30.0, 300.0),
+        "normal_range": ReferenceRange(low=90.0, high=140.0, source="kb-default"),
+        "critical_low": 80.0,
+        "critical_high": 200.0,
+    },
+    "8867-4": {  # Heart rate
+        "name": "Heart rate",
+        "standard_unit": "/min",
+        "physiologic_range": (20.0, 250.0),
+        "normal_range": ReferenceRange(low=60.0, high=100.0, source="kb-default"),
+        "critical_low": 40.0,
+        "critical_high": 140.0,
+    },
+    "9279-1": {  # Respiratory rate
+        "name": "Respiratory rate",
+        "standard_unit": "/min",
+        "physiologic_range": (4.0, 80.0),
+        "normal_range": ReferenceRange(low=12.0, high=20.0, source="kb-default"),
+        "critical_low": 8.0,
+        "critical_high": 30.0,
+    },
+    "59408-5": {  # SpO2
+        "name": "Oxygen saturation",
+        "standard_unit": "%",
+        "physiologic_range": (40.0, 100.0),
+        "normal_range": ReferenceRange(low=94.0, high=100.0, source="kb-default"),
+        "critical_low": 90.0,
+        "critical_high": None,
     },
     "8310-5": {  # Temperature
         "name": "Body Temperature",
         "standard_unit": "Cel",
         "physiologic_range": (30.0, 45.0),
-        "normal_range": ReferenceRange(low=36.5, high=37.5, source="local-lab"),
+        "normal_range": ReferenceRange(low=36.5, high=37.5, source="kb-default"),
         "critical_low": 35.0,
         "critical_high": 40.5,
     },
@@ -151,19 +221,22 @@ class PlausibilityResult(BaseModel):
 
 def normalize_concept(term: str) -> Concept:
     """Map plain text finding name to standard SNOMED-CT or LOINC Concept."""
-    clean = term.strip().lower()
+    clean = " ".join(term.strip().lower().split())
     if clean in CONCEPT_MAP:
         return CONCEPT_MAP[clean]
 
-    # Partial substring search
-    for key, concept in CONCEPT_MAP.items():
-        if key in clean or clean in key:
-            return concept
+    # Whole-word match, longest key first. Plain substring matching mapped "past" to AST
+    # and "altered" to ALT.
+    for key in sorted(CONCEPT_MAP, key=len, reverse=True):
+        if len(key) >= 4 and re.search(rf"\b{re.escape(key)}\b", clean):
+            return CONCEPT_MAP[key]
 
-    # Fallback to LOCAL concept
+    # Fallback to LOCAL concept. hashlib, not hash(): Python's hash() changes between
+    # processes, which broke replay and verdict caching.
+    digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()[:8]
     return Concept(
         system="LOCAL",
-        code=f"loc-{abs(hash(clean)) % 100000:05d}",
+        code=f"loc-{digest}",
         display=term.strip().capitalize(),
     )
 

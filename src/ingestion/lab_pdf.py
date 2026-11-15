@@ -14,6 +14,7 @@ from src.common.models import (
     Confirmation,
     Finding,
     Provenance,
+    ReferenceRange,
 )
 from src.common.span import span_check
 from src.common.types import TrustTier
@@ -90,6 +91,25 @@ def parse_lab_text_report(
                 }
             )
             continue
+
+        # Use the reporting lab's own reference range when the row prints one (docs/02
+        # step 4: "use the local lab's range, not a textbook one"). Critical limits still
+        # come from the agreed critical-value list.
+        ref_text = match.group("ref")
+        ref_nums = re.findall(r"\d+(?:[.,]\d+)*", ref_text or "")
+        if len(ref_nums) == 2 and isinstance(plaus.normalized_value, float) and numeric_val:
+            factor = plaus.normalized_value / numeric_val
+            low, high = (float(x.replace(",", "")) * factor for x in ref_nums)
+            plaus.reference_range = ReferenceRange(
+                low=round(low, 3), high=round(high, 3), source="local-lab"
+            )
+            if plaus.interpretation in ("low", "normal", "high"):
+                if plaus.normalized_value < low:
+                    plaus.interpretation = "low"
+                elif plaus.normalized_value > high:
+                    plaus.interpretation = "high"
+                else:
+                    plaus.interpretation = "normal"
 
         if plaus.interpretation in ("critical_low", "critical_high"):
             critical_values.append(

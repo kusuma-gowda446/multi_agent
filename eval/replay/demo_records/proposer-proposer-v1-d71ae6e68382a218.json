@@ -1,0 +1,129 @@
+{
+  "cache_key": "proposer-proposer-v1-d71ae6e68382a218",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "proposer:v1",
+  "inputs": {
+    "context": {
+      "age": 42,
+      "sex": "male",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 6,
+      "occupation": null
+    },
+    "confirmed_findings": [
+      {
+        "id": "f-0001",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Headache",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0003",
+        "display": "Severe calf tenderness",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0004",
+        "display": "Eschar",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0005",
+        "display": "Dysuria",
+        "assertion": "absent",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0001",
+        "display": "Platelets",
+        "assertion": "present",
+        "value": 78.0,
+        "unit": "10*3/uL"
+      },
+      {
+        "id": "f-lab-0002",
+        "display": "Bilirubin.total",
+        "assertion": "present",
+        "value": 1.8,
+        "unit": "mg/dL"
+      },
+      {
+        "id": "f-lab-0003",
+        "display": "ALT",
+        "assertion": "present",
+        "value": 85.0,
+        "unit": "U/L"
+      }
+    ],
+    "existing_hypotheses": [],
+    "round": 1
+  },
+  "output": {
+    "candidates": [
+      {
+        "name": "Omsk Hemorrhagic Fever",
+        "rationale": "The patient presents with fever, headache, and severe calf tenderness. The presence of an eschar is suggestive of a tick-borne illness."
+      },
+      {
+        "name": "Leptospirosis",
+        "rationale": "Fever, headache, and calf tenderness are common in leptospirosis. Additionally, thrombocytopenia (low platelet count) and elevated liver enzymes support this diagnosis."
+      },
+      {
+        "name": "Rickettsial Infection",
+        "rationale": "The presence of fever, headache, eschar, and thrombocytopenia are consistent with a rickettsial infection such as scrub typhus or spotted fever group rickettsiosis."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0001",
+        "hypothesis_name": "Omsk Hemorrhagic Fever",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom in Omsk Hemorrhagic Fever."
+      },
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Headache is often present in leptospirosis patients."
+      },
+      {
+        "finding_id": "f-0003",
+        "hypothesis_name": "Rickettsial Infection",
+        "proposed_relation": "supports",
+        "reason": "Severe calf tenderness can be seen in rickettsial infections."
+      },
+      {
+        "finding_id": "f-0004",
+        "hypothesis_name": "Omsk Hemorrhagic Fever",
+        "proposed_relation": "refutes",
+        "reason": "Eschar is not typically associated with Omsk Hemorrhagic Fever."
+      },
+      {
+        "finding_id": "f-lab-0001",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Thrombocytopenia is commonly seen in leptospirosis."
+      }
+    ]
+  },
+  "tokens_in": 1042,
+  "tokens_out": 498,
+  "latency_ms": 15848
+}

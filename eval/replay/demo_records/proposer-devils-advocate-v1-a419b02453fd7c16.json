@@ -1,0 +1,103 @@
+{
+  "cache_key": "proposer-devils-advocate-v1-a419b02453fd7c16",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "devils-advocate:v1",
+  "inputs": {
+    "context": {
+      "age": 52,
+      "sex": "male",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 5,
+      "occupation": null
+    },
+    "top_hypotheses": [
+      {
+        "name": "Leptospirosis",
+        "band": "HIGH",
+        "p_calibrated": 0.5454545454545455
+      },
+      {
+        "name": "Dengue",
+        "band": "MODERATE",
+        "p_calibrated": 0.4285714285714286
+      },
+      {
+        "name": "Non-specific viral fever",
+        "band": "MODERATE",
+        "p_calibrated": 0.30000000000000004
+      },
+      {
+        "name": "Enteric fever",
+        "band": "LOW",
+        "p_calibrated": 0.12
+      },
+      {
+        "name": "Scrub typhus",
+        "band": "LOW",
+        "p_calibrated": 0.09371384496721948
+      }
+    ],
+    "unexplained_findings": [
+      {
+        "id": "f-0002",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0006",
+        "display": "Scleral icterus",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "round": 2
+  },
+  "output": {
+    "alternative_candidates": [
+      {
+        "name": "Hepatitis A",
+        "rationale": "Hepatitis A can present with fever and scleral icterus, which are currently unexplained by the leading hypotheses."
+      },
+      {
+        "name": "Alcoholic hepatitis",
+        "rationale": "If there is a history of alcohol use, alcoholic hepatitis could explain both the fever and scleral icterus."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Hepatitis A",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom in Hepatitis A and can explain the unexplained fever."
+      },
+      {
+        "finding_id": "f-0006",
+        "hypothesis_name": "Hepatitis A",
+        "proposed_relation": "supports",
+        "reason": "Scleral icterus is a typical finding in Hepatitis A and can explain the unexplained scleral icterus."
+      },
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Alcoholic hepatitis",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom in alcoholic hepatitis and can explain the unexplained fever."
+      },
+      {
+        "finding_id": "f-0006",
+        "hypothesis_name": "Alcoholic hepatitis",
+        "proposed_relation": "supports",
+        "reason": "Scleral icterus is a typical finding in alcoholic hepatitis and can explain the unexplained scleral icterus."
+      }
+    ]
+  },
+  "tokens_in": 932,
+  "tokens_out": 365,
+  "latency_ms": 12183
+}

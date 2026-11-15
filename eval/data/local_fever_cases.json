@@ -12,7 +12,7 @@
     "ground_truth": "Dengue",
     "ground_truth_code": "38362002",
     "is_must_not_miss": true,
-    "dual_clinician_signoff": ["Dr. Raknapid", "Dr. Deepa"],
+    "dual_clinician_signoff": [],
     "clinical_note": "Patient presents with 4 days history of high grade continuous fever with severe retro-orbital headache and generalized myalgia. Noted diffuse flushing and petechial spots on both forearms. Denies cough or breathlessness. No neck stiffness.",
     "lab_text": "PLATELET COUNT: 45,000 /uL (150,000 - 450,000)\nLEUKOCYTE COUNT: 2.8 10*3/uL (4.0 - 11.0)\nHEMATOCRIT: 48 % (36 - 46)",
     "expected_findings": [
@@ -39,7 +39,7 @@
     "ground_truth": "Scrub typhus",
     "ground_truth_code": "235889004",
     "is_must_not_miss": false,
-    "dual_clinician_signoff": ["Dr. Raknapid", "Dr. Deepa"],
+    "dual_clinician_signoff": [],
     "clinical_note": "A 42yo agricultural laborer from rural Mandya with 6 days of persistent remittent fever, headache, and severe calf tenderness. Physical examination reveals an oval necrotic eschar with an erythematous halo in the right axillary region. Denies dysuria.",
     "lab_text": "PLATELET COUNT: 78,000 /uL (150,000 - 450,000)\nTOTAL BILIRUBIN: 1.8 mg/dL (0.2 - 1.2)\nALT: 85 U/L (10 - 40)",
     "expected_findings": [
@@ -64,7 +64,7 @@
     "ground_truth": "Leptospirosis",
     "ground_truth_code": "40468003",
     "is_must_not_miss": false,
-    "dual_clinician_signoff": ["Dr. Raknapid", "Dr. Deepa"],
+    "dual_clinician_signoff": [],
     "clinical_note": "Patient works in flooded paddy field work in Wayanad. Presents with 5 days high fever, rigors, conjunctival suffusion, and marked calf muscle tenderness. Scleral icterus noted. No eschar seen.",
     "lab_text": "TOTAL BILIRUBIN: 4.8 mg/dL (0.2 - 1.2)\nCREATININE: 2.9 mg/dL (0.6 - 1.2)\nPLATELET COUNT: 62,000 /uL (150,000 - 450,000)",
     "expected_findings": [
@@ -89,7 +89,7 @@
     "ground_truth": "Severe malaria",
     "ground_truth_code": "61462000",
     "is_must_not_miss": true,
-    "dual_clinician_signoff": ["Dr. Raknapid", "Dr. Deepa"],
+    "dual_clinician_signoff": [],
     "clinical_note": "35yo female brought with acute high fever with chills and altered sensorium. Family reports progressive confusion since morning. Scleral icterus present. Denies neck stiffness.",
     "lab_text": "HEMOGLOBIN: 5.4 g/dL (12.0 - 16.0)\nTOTAL BILIRUBIN: 5.2 mg/dL (0.2 - 1.2)\nPLATELET COUNT: 32,000 /uL (150,000 - 450,000)",
     "expected_findings": [
@@ -114,7 +114,7 @@
     "ground_truth": "Acute pyelonephritis",
     "ground_truth_code": "10833005",
     "is_must_not_miss": false,
-    "dual_clinician_signoff": ["Dr. Raknapid", "Dr. Deepa"],
+    "dual_clinician_signoff": [],
     "clinical_note": "Young female presents with sudden high fever, rigors, dysuria, and sharp right flank pain with costovertebral angle tenderness. Denies rash or joint pain. No jaundice.",
     "lab_text": "LEUKOCYTE COUNT: 16.4 10*3/uL (4.0 - 11.0)\nCREATININE: 1.1 mg/dL (0.6 - 1.2)",
     "expected_findings": [

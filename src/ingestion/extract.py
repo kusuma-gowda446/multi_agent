@@ -133,6 +133,14 @@ def _refine_assertion_with_context(
     """Use Clinical ConText rules on the preceding text window to confirm or correct assertion."""
     window_start = max(0, char_start - 60)
     preceding_window = source_text[window_start:char_start].lower()
+    # A trigger only applies within its own clause: "No vomiting. Retro-orbital pain"
+    # must not negate the pain (ConText scope ends at punctuation and "but").
+    preceding_window = re.split(r"[.;:\n]|\bbut\b|\bhowever\b", preceding_window)[-1]
+    # "4 days history of fever" describes the current illness, not past history.
+    if re.search(r"\d+\s*(days?|weeks?)\s+(of\s+)?history\s+of\b", preceding_window):
+        preceding_window = re.sub(
+            r"\d+\s*(days?|weeks?)\s+(of\s+)?history\s+of\b", " ", preceding_window
+        )
 
     for pat in FAMILY_PATTERNS:
         if re.search(pat, preceding_window):
@@ -227,9 +235,33 @@ def extract_findings_from_text(
             ("Altered sensorium", "sign", "present"),
             ("Paddy field work", "exposure", "present"),
         ]
+        synonyms = {
+            "Retro-orbital pain": [
+                "retro-orbital pain",
+                "retro-orbital headache",
+                "retroorbital pain",
+                "pain behind the eyes",
+            ],
+            "Petechiae": ["petechiae", "petechial"],
+            "Myalgia": ["myalgia", "body ache", "body pain"],
+            "Skin rash": ["skin rash", "rash"],
+            "Altered sensorium": ["altered sensorium", "confusion", "drowsy"],
+            "Abdominal pain": ["severe abdominal pain", "abdominal pain"],
+            "Conjunctival suffusion": ["conjunctival suffusion"],
+            "Breathlessness": ["breathlessness", "shortness of breath"],
+        }
+        rule_targets += [
+            ("Abdominal pain", "symptom", "present"),
+            ("Conjunctival suffusion", "sign", "present"),
+            ("Breathlessness", "symptom", "present"),
+        ]
         for term, kind, default_assert in rule_targets:
-            # Look for exact or negated occurrence
-            pattern = rf"(\b(no|denies|without|negative for)\s+)?\b{re.escape(term.lower())}\b"
+            # Look for exact or negated occurrence of the term or a synonym
+            surface = "|".join(
+                re.escape(x)
+                for x in sorted(synonyms.get(term, [term.lower()]), key=len, reverse=True)
+            )
+            pattern = rf"(\b(no|denies|without|negative for)\s+)?\b(?:{surface})\b"
             m = re.search(pattern, document_text.lower())
             if m:
                 # Find original casing in document_text

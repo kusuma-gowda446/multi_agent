@@ -69,7 +69,7 @@ def run_data_quality_checklist(
     for c in cases:
         for f in c.get("expected_findings", []):
             val = f.get("value")
-            if val is not None and not isinstance(val, (int, float)):
+            if val is not None and not isinstance(val, int | float):
                 unit_issues.append((c.get("case_id"), f.get("name"), val))
 
     units_passed = len(unit_issues) == 0

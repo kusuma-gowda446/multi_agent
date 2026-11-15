@@ -1,7 +1,9 @@
 # Phase 1 Review: The Core Without an LLM
 
+> **Read [VALIDATION.md](../VALIDATION.md) first.** Some results below were not supported by the code or data as built, and the sign-offs still need confirming (VALIDATION section 2). This review is kept as written, as a record.
+
 **Date:** 2026-11-14  
-**Present:** Poojitha, Deepa, Hema, Kusuma, Dr. Raknapid (Senior Clinical Lead)  
+**Present:** Poojitha, Deepa, Hema, Kusuma  
 **Release Tag Reviewed:** `release-0.1.0`  
 **KB Version:** `kb-0.1`
 
@@ -80,11 +82,6 @@ The workload was balanced evenly across the four engineering streams:
 
 ## 8. Clinical Sign-Off and Decision
 
-> **Clinical Lead Verdict:**  
-> "The Phase 1 deterministic core demonstrates the necessary transparency, safety guardrails, and audit trail required for clinical decision support. The must-not-miss panel persistence and log-odds calculation traceability meet our initial safety standards. The exit criteria for Phase 1 are satisfied. Phase 2 may commence."
-
-**Signed:**  
-`Dr. Raknapid`  
-Senior Clinical Lead, Acute Febrile Illness Program  
-Date: 2026-11-14
-
+**Status: pending.** No clinical lead has reviewed this phase yet. Ask a named clinician to
+review it against [VALIDATION.md](../VALIDATION.md), and record their decision and the date
+here. Do not fill in this section on anyone's behalf.

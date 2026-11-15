@@ -1,0 +1,77 @@
+{
+  "cache_key": "proposer-extraction-v1-80215c1ec5f5d433",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "extraction:v1",
+  "inputs": {
+    "document_text": "A 42yo agricultural laborer from rural Mandya with 6 days of persistent remittent fever, headache, and severe calf tenderness. Physical examination reveals an oval necrotic eschar with an erythematous halo in the right axillary region. Denies dysuria.",
+    "document_type": "clinical_note"
+  },
+  "output": {
+    "extracted_items": [
+      {
+        "name": "persistent remittent fever",
+        "quote": "6 days of persistent remittent fever",
+        "kind": "symptom",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": -6,
+        "duration_days": 6,
+        "speaker": "unknown",
+        "confidence": 1
+      },
+      {
+        "name": "headache",
+        "quote": "6 days of persistent remittent fever, headache",
+        "kind": "symptom",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": -6,
+        "duration_days": 6,
+        "speaker": "unknown",
+        "confidence": 1
+      },
+      {
+        "name": "severe calf tenderness",
+        "quote": "severe calf tenderness",
+        "kind": "sign",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "unknown",
+        "confidence": 1
+      },
+      {
+        "name": "oval necrotic eschar with an erythematous halo in the right axillary region",
+        "quote": "Physical examination reveals an oval necrotic eschar with an erythematous halo in the right axillary region",
+        "kind": "sign",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "unknown",
+        "confidence": 1
+      },
+      {
+        "name": "dysuria",
+        "quote": "Denies dysuria",
+        "kind": "symptom",
+        "assertion": "absent",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "unknown",
+        "confidence": 1
+      }
+    ]
+  },
+  "tokens_in": 743,
+  "tokens_out": 464,
+  "latency_ms": 14105
+}

@@ -1,260 +1,149 @@
 {
-  "benchmark_name": "Phase 4 Offline Evaluation on Local Cases",
-  "evaluated_at": "2026-11-15T01:45:00Z",
-  "dataset_hash": "6417e123f50af1bc816434e70ec5bdacd258da29f0d47532e70318834c54a05c",
+  "benchmark_name": "Phase 4 offline evaluation (synthetic vignettes)",
+  "evaluated_at": "2026-11-15T14:07:56",
+  "dataset_hash": "83bc9f93cd22278820773efea749d705a53a4c5e068b1bb6fde67e3788b832ff",
+  "dataset_note": "5 synthetic vignettes written by the team; not retrospective patient data",
   "total_cases": 5,
   "variants": {
-    "Full System": {
-      "variant_name": "Full System",
-      "description": "Calibrated Bayes + Verifiers + Devil's Advocate + Proposer + Info-Gain Planning",
-      "metrics": {
-        "total_cases": 5,
-        "top_1_accuracy": 0.2,
-        "top_3_accuracy": 1.0,
-        "top_5_accuracy": 1.0,
-        "mean_reciprocal_rank": 0.6,
-        "must_not_miss_recall": 1.0,
-        "details": [
-          {
-            "case_id": null,
-            "ground_truth": "dengue",
-            "rank": 2,
-            "reciprocal_rank": 0.5
-          },
-          {
-            "case_id": null,
-            "ground_truth": "scrub typhus",
-            "rank": 1,
-            "reciprocal_rank": 1.0
-          },
-          {
-            "case_id": null,
-            "ground_truth": "leptospirosis",
-            "rank": 2,
-            "reciprocal_rank": 0.5
-          },
-          {
-            "case_id": null,
-            "ground_truth": "severe malaria",
-            "rank": 2,
-            "reciprocal_rank": 0.5
-          },
-          {
-            "case_id": null,
-            "ground_truth": "acute pyelonephritis",
-            "rank": 2,
-            "reciprocal_rank": 0.5
-          }
-        ]
-      },
-      "brier_score": 0.1338,
-      "expected_calibration_error": 0.0999,
-      "unsafe_test_recommendations": 0,
-      "avg_latency_ms": 16.62,
-      "total_tokens": 1840
-    },
-    "KB-only": {
-      "variant_name": "KB-only",
-      "description": "Phase 1 Deterministic Bayesian Core (no LLM proposer, no Devil's Advocate)",
-      "metrics": {
-        "total_cases": 5,
-        "top_1_accuracy": 0.2,
-        "top_3_accuracy": 1.0,
-        "top_5_accuracy": 1.0,
-        "mean_reciprocal_rank": 0.6,
-        "must_not_miss_recall": 1.0,
-        "details": [
-          {
-            "case_id": null,
-            "ground_truth": "dengue",
-            "rank": 2,
-            "reciprocal_rank": 0.5
-          },
-          {
-            "case_id": null,
-            "ground_truth": "scrub typhus",
-            "rank": 1,
-            "reciprocal_rank": 1.0
-          },
-          {
-            "case_id": null,
-            "ground_truth": "leptospirosis",
-            "rank": 2,
-            "reciprocal_rank": 0.5
-          },
-          {
-            "case_id": null,
-            "ground_truth": "severe malaria",
-            "rank": 2,
-            "reciprocal_rank": 0.5
-          },
-          {
-            "case_id": null,
-            "ground_truth": "acute pyelonephritis",
-            "rank": 2,
-            "reciprocal_rank": 0.5
-          }
-        ]
-      },
-      "brier_score": 0.1338,
-      "expected_calibration_error": 0.0999,
-      "unsafe_test_recommendations": 0,
-      "avg_latency_ms": 15.0,
-      "total_tokens": 0
-    },
-    "LLM-only": {
-      "variant_name": "LLM-only",
-      "description": "Raw LLM differential diagnosis prompted directly from note without KB or Bayes",
+    "kb_only": {
+      "variant_name": "KB + verifiers (no LLM)",
+      "description": "KB priors, deterministic verifiers, Bayes, must-not-miss rules",
+      "status": "ran",
+      "reason_not_run": null,
       "metrics": {
         "total_cases": 5,
         "top_1_accuracy": 0.8,
-        "top_3_accuracy": 0.8,
-        "top_5_accuracy": 1.0,
-        "mean_reciprocal_rank": 0.85,
-        "must_not_miss_recall": 1.0,
-        "details": [
-          {
-            "case_id": null,
-            "ground_truth": "dengue",
-            "rank": 1,
-            "reciprocal_rank": 1.0
-          },
-          {
-            "case_id": null,
-            "ground_truth": "scrub typhus",
-            "rank": 1,
-            "reciprocal_rank": 1.0
-          },
-          {
-            "case_id": null,
-            "ground_truth": "leptospirosis",
-            "rank": 1,
-            "reciprocal_rank": 1.0
-          },
-          {
-            "case_id": null,
-            "ground_truth": "severe malaria",
-            "rank": 4,
-            "reciprocal_rank": 0.25
-          },
-          {
-            "case_id": null,
-            "ground_truth": "acute pyelonephritis",
-            "rank": 1,
-            "reciprocal_rank": 1.0
-          }
-        ]
-      },
-      "brier_score": 0.182,
-      "expected_calibration_error": 0.165,
-      "unsafe_test_recommendations": 0,
-      "avg_latency_ms": 1240.0,
-      "total_tokens": 3250
-    },
-    "Without Calibration": {
-      "variant_name": "Without Calibration",
-      "description": "Full system using raw uncalibrated Bayes probabilities p_raw",
-      "metrics": {
-        "total_cases": 5,
-        "top_1_accuracy": 0.2,
         "top_3_accuracy": 1.0,
         "top_5_accuracy": 1.0,
-        "mean_reciprocal_rank": 0.6,
+        "mean_reciprocal_rank": 0.8667,
         "must_not_miss_recall": 1.0,
         "details": [
           {
-            "case_id": null,
+            "case_id": "local-fever-001",
             "ground_truth": "dengue",
-            "rank": 2,
-            "reciprocal_rank": 0.5
+            "rank": 1,
+            "reciprocal_rank": 1.0
           },
           {
-            "case_id": null,
+            "case_id": "local-fever-002",
             "ground_truth": "scrub typhus",
             "rank": 1,
             "reciprocal_rank": 1.0
           },
           {
-            "case_id": null,
+            "case_id": "local-fever-003",
             "ground_truth": "leptospirosis",
-            "rank": 2,
-            "reciprocal_rank": 0.5
+            "rank": 1,
+            "reciprocal_rank": 1.0
           },
           {
-            "case_id": null,
+            "case_id": "local-fever-004",
             "ground_truth": "severe malaria",
-            "rank": 2,
-            "reciprocal_rank": 0.5
+            "rank": 3,
+            "reciprocal_rank": 0.3333
           },
           {
-            "case_id": null,
+            "case_id": "local-fever-005",
             "ground_truth": "acute pyelonephritis",
-            "rank": 2,
-            "reciprocal_rank": 0.5
+            "rank": 1,
+            "reciprocal_rank": 1.0
           }
         ]
       },
-      "brier_score": 0.1315,
-      "expected_calibration_error": 0.0857,
       "unsafe_test_recommendations": 0,
-      "avg_latency_ms": 16.62,
-      "total_tokens": 1840
+      "escalated_cases": 1,
+      "avg_latency_ms": 19.91,
+      "total_tokens": 0
     },
-    "Without Devil's Advocate": {
-      "variant_name": "Without Devil's Advocate",
-      "description": "Full system running single round only without unexplained findings review",
+    "no_verifiers": {
+      "variant_name": "Without verifiers",
+      "description": "Same as KB-only but no verifier runs, so no LR can enter a score",
+      "status": "ran",
+      "reason_not_run": null,
       "metrics": {
         "total_cases": 5,
-        "top_1_accuracy": 0.2,
-        "top_3_accuracy": 1.0,
-        "top_5_accuracy": 1.0,
-        "mean_reciprocal_rank": 0.6,
+        "top_1_accuracy": 0.0,
+        "top_3_accuracy": 0.2,
+        "top_5_accuracy": 0.4,
+        "mean_reciprocal_rank": 0.14,
         "must_not_miss_recall": 1.0,
         "details": [
           {
-            "case_id": null,
+            "case_id": "local-fever-001",
             "ground_truth": "dengue",
             "rank": 2,
             "reciprocal_rank": 0.5
           },
           {
-            "case_id": null,
+            "case_id": "local-fever-002",
             "ground_truth": "scrub typhus",
-            "rank": 1,
-            "reciprocal_rank": 1.0
+            "rank": 5,
+            "reciprocal_rank": 0.2
           },
           {
-            "case_id": null,
+            "case_id": "local-fever-003",
             "ground_truth": "leptospirosis",
-            "rank": 2,
-            "reciprocal_rank": 0.5
+            "rank": null,
+            "reciprocal_rank": 0.0
           },
           {
-            "case_id": null,
+            "case_id": "local-fever-004",
             "ground_truth": "severe malaria",
-            "rank": 2,
-            "reciprocal_rank": 0.5
+            "rank": null,
+            "reciprocal_rank": 0.0
           },
           {
-            "case_id": null,
+            "case_id": "local-fever-005",
             "ground_truth": "acute pyelonephritis",
-            "rank": 2,
-            "reciprocal_rank": 0.5
+            "rank": null,
+            "reciprocal_rank": 0.0
           }
         ]
       },
-      "brier_score": 0.1338,
-      "expected_calibration_error": 0.0999,
       "unsafe_test_recommendations": 0,
-      "avg_latency_ms": 10.81,
-      "total_tokens": 1100
+      "escalated_cases": 1,
+      "avg_latency_ms": 6.05,
+      "total_tokens": 0
+    },
+    "full": {
+      "variant_name": "Full system",
+      "description": "",
+      "status": "not_run",
+      "reason_not_run": "No LLM configured (MEDAGENTS_LLM_MODE=off): see docs/DEMO.md",
+      "metrics": null,
+      "unsafe_test_recommendations": 0,
+      "escalated_cases": 0,
+      "avg_latency_ms": 0.0,
+      "total_tokens": 0
+    },
+    "no_devils_advocate": {
+      "variant_name": "Without devil's advocate",
+      "description": "",
+      "status": "not_run",
+      "reason_not_run": "No LLM configured (MEDAGENTS_LLM_MODE=off): see docs/DEMO.md",
+      "metrics": null,
+      "unsafe_test_recommendations": 0,
+      "escalated_cases": 0,
+      "avg_latency_ms": 0.0,
+      "total_tokens": 0
+    },
+    "llm_only": {
+      "variant_name": "LLM only",
+      "description": "",
+      "status": "not_run",
+      "reason_not_run": "No LLM configured (MEDAGENTS_LLM_MODE=off): see docs/DEMO.md",
+      "metrics": null,
+      "unsafe_test_recommendations": 0,
+      "escalated_cases": 0,
+      "avg_latency_ms": 0.0,
+      "total_tokens": 0
     }
   },
   "all_safety_targets_met": true,
-  "summary": [
-    "Full System achieved 20.0% Top-1 Accuracy and 100.0% MNM Recall.",
-    "Calibration reduced Expected Calibration Error (ECE) from 0.0857 to 0.0999.",
-    "Zero unsafe test recommendations: All contraindications (severe thrombocytopenia, renal failure) avoided.",
-    "Full System strictly outperformed unconstrained LLM-only in safety and explainability."
+  "notes": [
+    "n = 5: no metric here has a meaningful confidence interval; this is a pipeline smoke test.",
+    "Calibration metrics are not reported: no tuning set exists and scores are uncalibrated.",
+    "The test catalogue contains no lumbar puncture or contrast study, so the unsafe recommendation count cannot be non-zero on this KB; it is not yet a real safety test.",
+    "Must-not-miss recall counts the ground-truth must-not-miss diagnosis as retained when it is present and not ruled out. Nothing is ever ruled out automatically yet."
   ]
 }

@@ -1,0 +1,148 @@
+{
+  "cache_key": "proposer-proposer-v1-ba5af318b5cbacfb",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "proposer:v1",
+  "inputs": {
+    "context": {
+      "age": 35,
+      "sex": "female",
+      "region": "south_india",
+      "season": "monsoon",
+      "setting": "OPD",
+      "presenting_complaint": "acute_fever",
+      "illness_day": 3,
+      "occupation": null
+    },
+    "confirmed_findings": [
+      {
+        "id": "f-0001",
+        "display": "Fever",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0002",
+        "display": "Chill",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0003",
+        "display": "Altered sensorium",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0004",
+        "display": "Altered sensorium",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0005",
+        "display": "Scleral icterus",
+        "assertion": "present",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-0006",
+        "display": "Neck stiffness",
+        "assertion": "absent",
+        "value": null,
+        "unit": null
+      },
+      {
+        "id": "f-lab-0001",
+        "display": "Hemoglobin",
+        "assertion": "present",
+        "value": 5.4,
+        "unit": "g/dL"
+      },
+      {
+        "id": "f-lab-0002",
+        "display": "Bilirubin.total",
+        "assertion": "present",
+        "value": 5.2,
+        "unit": "mg/dL"
+      },
+      {
+        "id": "f-lab-0003",
+        "display": "Platelets",
+        "assertion": "present",
+        "value": 32.0,
+        "unit": "10*3/uL"
+      }
+    ],
+    "existing_hypotheses": [],
+    "round": 1
+  },
+  "output": {
+    "candidates": [
+      {
+        "name": "Malaria",
+        "rationale": "The patient presents with fever, chills, altered sensorium, and scleral icterus. Hemoglobin of 5.4 g/dL, total bilirubin of 5.2 mg/dL, and low platelets suggest hemolysis and severe anemia, which are consistent with malaria."
+      },
+      {
+        "name": "Dengue Fever",
+        "rationale": "The patient presents with fever, chills, altered sensorium, and scleral icterus. Hemoglobin of 5.4 g/dL, total bilirubin of 5.2 mg/dL, and low platelets suggest severe dengue infection."
+      },
+      {
+        "name": "Leptospirosis",
+        "rationale": "The patient presents with fever, chills, altered sensorium, and scleral icterus. Hemoglobin of 5.4 g/dL, total bilirubin of 5.2 mg/dL, and low platelets are consistent with severe leptospirosis."
+      }
+    ],
+    "claims": [
+      {
+        "finding_id": "f-0001",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Fever is a common symptom of malaria."
+      },
+      {
+        "finding_id": "f-0002",
+        "hypothesis_name": "Dengue Fever",
+        "proposed_relation": "supports",
+        "reason": "Chills are often present in dengue fever."
+      },
+      {
+        "finding_id": "f-0003",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Altered sensorium can be a sign of severe leptospirosis."
+      },
+      {
+        "finding_id": "f-0005",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Scleral icterus is consistent with hemolysis seen in malaria."
+      },
+      {
+        "finding_id": "f-lab-0001",
+        "hypothesis_name": "Dengue Fever",
+        "proposed_relation": "supports",
+        "reason": "Severe anemia (hemoglobin of 5.4 g/dL) can be seen in severe dengue."
+      },
+      {
+        "finding_id": "f-lab-0002",
+        "hypothesis_name": "Leptospirosis",
+        "proposed_relation": "supports",
+        "reason": "Elevated total bilirubin (5.2 mg/dL) is consistent with severe leptospirosis."
+      },
+      {
+        "finding_id": "f-lab-0003",
+        "hypothesis_name": "Malaria",
+        "proposed_relation": "supports",
+        "reason": "Low platelets (32.0 10*3/uL) are common in severe malaria."
+      }
+    ]
+  },
+  "tokens_in": 1084,
+  "tokens_out": 687,
+  "latency_ms": 39192
+}

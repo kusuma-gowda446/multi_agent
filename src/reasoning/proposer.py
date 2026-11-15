@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from src.common.clock import IdFactory
 from src.common.errors import LLMInvalidOutput, LLMUnavailable
 from src.common.llm import LLMClient
-from src.common.models import Claim, Hypothesis
+from src.common.models import Claim, Hypothesis, hypothesis_id
 from src.common.types import ClaimType
 from src.graph.models import CaseView
 
@@ -112,7 +112,7 @@ def propose_candidates(
     candidates: list[Hypothesis] = []
     for cand in raw.get("candidates", []):
         cand_name = cand["name"].strip()
-        h_id = f"h-{cand_name.lower().replace(' ', '-')}"
+        h_id = hypothesis_id(cand_name)
         candidates.append(
             Hypothesis(
                 id=h_id,
@@ -128,7 +128,7 @@ def propose_candidates(
     claims: list[Claim] = []
     for cl in raw.get("claims", []):
         target_name = cl["hypothesis_name"].strip()
-        h_id = f"h-{target_name.lower().replace(' ', '-')}"
+        h_id = hypothesis_id(target_name)
         claims.append(
             Claim(
                 claim_id=id_factory.new_id("claim-llm"),

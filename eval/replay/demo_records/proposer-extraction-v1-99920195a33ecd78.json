@@ -1,0 +1,113 @@
+{
+  "cache_key": "proposer-extraction-v1-99920195a33ecd78",
+  "role": "proposer",
+  "model": "qwen2.5:32b-instruct",
+  "prompt_ref": "extraction:v1",
+  "inputs": {
+    "document_text": "Patient presents with 4 days history of high grade continuous fever with severe retro-orbital headache and generalized myalgia. Noted diffuse flushing and petechial spots on both forearms. Denies cough or breathlessness. No neck stiffness.",
+    "document_type": "clinical_note"
+  },
+  "output": {
+    "extracted_items": [
+      {
+        "name": "high grade continuous fever",
+        "quote": "4 days history of high grade continuous fever",
+        "kind": "symptom",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": -4,
+        "duration_days": 4,
+        "speaker": "patient",
+        "confidence": 1
+      },
+      {
+        "name": "retro-orbital headache",
+        "quote": "severe retro-orbital headache",
+        "kind": "symptom",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "patient",
+        "confidence": 1
+      },
+      {
+        "name": "generalized myalgia",
+        "quote": "generalized myalgia",
+        "kind": "symptom",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "patient",
+        "confidence": 1
+      },
+      {
+        "name": "diffuse flushing",
+        "quote": "Noted diffuse flushing",
+        "kind": "sign",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "doctor",
+        "confidence": 1
+      },
+      {
+        "name": "petechial spots",
+        "quote": "petechial spots on both forearms",
+        "kind": "sign",
+        "assertion": "present",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "doctor",
+        "confidence": 1
+      },
+      {
+        "name": "cough",
+        "quote": "Denies cough",
+        "kind": "symptom",
+        "assertion": "absent",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "patient",
+        "confidence": 1
+      },
+      {
+        "name": "breathlessness",
+        "quote": "Denies breathlessness",
+        "kind": "symptom",
+        "assertion": "absent",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "patient",
+        "confidence": 1
+      },
+      {
+        "name": "neck stiffness",
+        "quote": "No neck stiffness",
+        "kind": "sign",
+        "assertion": "absent",
+        "value": null,
+        "unit": null,
+        "onset_day": null,
+        "duration_days": null,
+        "speaker": "doctor",
+        "confidence": 1
+      }
+    ]
+  },
+  "tokens_in": 733,
+  "tokens_out": 669,
+  "latency_ms": 22741
+}

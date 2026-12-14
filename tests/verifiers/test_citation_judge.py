@@ -10,6 +10,7 @@ from src.common.types import ClaimType, VerdictResult
 from src.graph.client import CaseGraphStorage, GraphClient
 from src.reasoning.corpus import GuidelineCorpus
 from src.reasoning.kb import KB
+from src.reasoning.pubmed import PubMedClient
 from src.verifiers.citation_judge import CitationEntailmentJudge
 
 
@@ -202,3 +203,106 @@ def test_citation_judge_no_relevant_chunk():
     verdict = judge.verify(claim, client.view(), kb)
     assert verdict.result == VerdictResult.UNVERIFIABLE
     assert verdict.unverifiable_reason == "no_source_found"
+
+
+def test_citation_judge_pubmed_fallback_valid_and_hallucinated(tmp_path):
+    clock = FixedClock("2026-10-15T10:00:00Z")
+    id_factory = SequentialIdFactory()
+    ctx = PatientContext(
+        age=30,
+        sex="female",
+        region="south_india",
+        season="monsoon",
+        setting="OPD",
+        presenting_complaint="acute_fever",
+        illness_day=3,
+    )
+    storage = CaseGraphStorage(encounter_id="enc-cite-pm", context=ctx)
+    client = GraphClient("intake", "0.1.0", "enc-cite-pm", storage, clock, id_factory)
+
+    corpus = GuidelineCorpus.load("corpus/fever_guidelines.yaml")
+    pubmed = PubMedClient(cache_path="corpus/pubmed_cache.json", online=False)
+    llm = LLMClient(
+        prompts_dir=tmp_path / "prompts",
+        records_dir=tmp_path / "records",
+        outbound_log_path=tmp_path / "outbound.jsonl",
+        clock=clock,
+    )
+
+    # Chikungunya has no chunk in fever_guidelines.yaml -> falls back to PubMed cache (PMID 43076420)
+    art = pubmed.search_for_claim("Chikungunya")[0]
+    exact_quote = pubmed.best_grounded_sentence(art, ["arthralgia", "fever"])
+    assert exact_quote is not None
+
+    claim = Claim(
+        claim_id="c-chik-arthralgia",
+        encounter_id="enc-cite-pm",
+        type=ClaimType.FINDING_DISEASE_LINK,
+        finding_id="f-arthralgia",
+        hypothesis_id="h-chikungunya",
+        proposed_relation="supports",
+        proposed_by="proposer@llm",
+    )
+    inputs = {
+        "claim": {
+            "claim_id": claim.claim_id,
+            "finding_id": claim.finding_id,
+            "hypothesis": "chikungunya",
+            "proposed_relation": claim.proposed_relation,
+        },
+        "chunk": {
+            "chunk_id": f"pmid-{art.pmid}",
+            "guideline": f"{art.citation_short} - {art.title}",
+            "section": f"PubMed PMID {art.pmid} Abstract",
+            "text": art.abstract,
+        },
+    }
+    llm.register_canned_response(
+        "judge",
+        "citation-entailment",
+        "v1",
+        inputs,
+        {
+            "entails": True,
+            "quote": exact_quote,
+            "rationale": "PubMed abstract confirms fever and arthralgia in chikungunya.",
+        },
+    )
+
+    judge = CitationEntailmentJudge(corpus=corpus, llm=llm, pubmed=pubmed)
+    kb = KB.load("kb")
+    verdict = judge.verify(claim, client.view(), kb)
+    assert verdict.result == VerdictResult.SUPPORT
+    assert verdict.citation is not None
+    assert verdict.citation.source == "pubmed"
+    assert verdict.citation.pmid == art.pmid
+    assert verdict.citation.url == art.url
+    assert verdict.citation.grounded is True
+    assert verdict.citation.quote == exact_quote
+
+    # Now verify hallucinated quote against PubMed abstract is rejected
+    bad_claim = Claim(
+        claim_id="c-chik-bad",
+        encounter_id="enc-cite-pm",
+        type=ClaimType.FINDING_DISEASE_LINK,
+        finding_id="f-arthralgia",
+        hypothesis_id="h-chikungunya",
+        proposed_relation="supports",
+        proposed_by="proposer@llm",
+    )
+    bad_inputs = {**inputs, "claim": {**inputs["claim"], "claim_id": bad_claim.claim_id}}
+    llm.register_canned_response(
+        "judge",
+        "citation-entailment",
+        "v1",
+        bad_inputs,
+        {
+            "entails": True,
+            "quote": "Fabricated statement not in PubMed abstract.",
+            "rationale": "Hallucinated.",
+        },
+    )
+    bad_verdict = judge.verify(bad_claim, client.view(), kb)
+    assert bad_verdict.result == VerdictResult.UNVERIFIABLE
+    assert bad_verdict.unverifiable_reason == "no_source_found"
+    assert "PubMed abstract" in bad_verdict.reason

@@ -5,7 +5,7 @@ Docs: docs/INTERFACES.md section 8.3 & docs/08-verification.md sections 3-4.
 """
 
 from src.common.models import Claim, Verdict
-from src.common.types import VerdictResult
+from src.common.types import ClaimType, VerdictResult
 from src.graph.models import CaseView
 from src.reasoning.kb import KB
 from src.verifiers.base import Verifier
@@ -71,9 +71,19 @@ def dispatch(
             continue
 
         def run(v: Verifier, claim: Claim = claim) -> Verdict:
+            # MNM_STATUS and FACT_CONSISTENCY depend on all current findings in view, not one finding_id
+            if claim.type in (ClaimType.MNM_STATUS, ClaimType.FACT_CONSISTENCY):
+                return v.verify(claim, view, kb)
             cached = cache.get(claim, kb.version, v.version)
             if cached:
-                return cached
+                if cached.claim_id == claim.claim_id:
+                    return cached
+                return cached.model_copy(
+                    update={
+                        "claim_id": claim.claim_id,
+                        "verdict_id": f"{cached.verdict_id}#{claim.claim_id}",
+                    }
+                )
             verdict = v.verify(claim, view, kb)
             cache.put(claim, kb.version, v.version, verdict)
             return verdict

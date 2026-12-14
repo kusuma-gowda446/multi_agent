@@ -12,6 +12,7 @@ from src.common.types import ClaimType, VerdictResult
 from src.graph.models import CaseView
 from src.reasoning.corpus import GuidelineCorpus
 from src.reasoning.kb import KB
+from src.reasoning.pubmed import PubMedClient
 from src.verifiers.base import BaseVerifier
 
 CITATION_JUDGE_OUTPUT_SCHEMA = {
@@ -44,19 +45,83 @@ class CitationEntailmentJudge(BaseVerifier):
     deterministic = False
     handles = frozenset([ClaimType.FINDING_DISEASE_LINK])
 
-    def __init__(self, corpus: GuidelineCorpus, llm: LLMClient):
+    def __init__(
+        self,
+        corpus: GuidelineCorpus,
+        llm: LLMClient,
+        pubmed: PubMedClient | None = None,
+    ):
         self.corpus = corpus
         self.llm = llm
+        self.pubmed = pubmed
 
     def _do_verify(self, claim: Claim, view: CaseView, kb: KB) -> Verdict:
-        # Identify disease name
-        disease_name = claim.hypothesis_id or ""
-        if disease_name.startswith("h-"):
-            disease_name = disease_name[2:].replace("-", " ")
+        # Preserve legacy lowercase hypothesis slug for replay cache-key stability
+        claim_hypothesis = claim.hypothesis_id or ""
+        if claim_hypothesis.startswith("h-"):
+            claim_hypothesis = claim_hypothesis[2:].replace("-", " ")
+        disease_name = next(
+            (h.name for h in view.hypotheses if h.id == claim.hypothesis_id),
+            claim_hypothesis,
+        )
 
-        # Look up candidate guideline chunks relevant to the disease
-        relevant_chunks = self.corpus.find_relevant_chunks(disease_name)
-        if not relevant_chunks:
+        # Look up candidate guideline chunks relevant to the disease first (preserves replay)
+        relevant_chunks = self.corpus.find_relevant_chunks(claim_hypothesis)
+        source_kind = "guideline"
+        source_text = ""
+        chunk_payload: dict[str, str] = {}
+        citation_meta: dict[str, str | None] = {}
+
+        if relevant_chunks:
+            target_chunk = relevant_chunks[0]
+            source_text = target_chunk.text
+            chunk_payload = {
+                "chunk_id": target_chunk.chunk_id,
+                "guideline": target_chunk.guideline,
+                "section": target_chunk.section,
+                "text": target_chunk.text,
+            }
+            citation_meta = {
+                "source": target_chunk.source_corpus,
+                "chunk_id": target_chunk.chunk_id,
+                "title": f"{target_chunk.guideline} ({target_chunk.edition}, {target_chunk.section})",
+                "pmid": None,
+                "doi": None,
+                "url": None,
+                "authors": None,
+                "journal": target_chunk.guideline,
+                "year": target_chunk.edition,
+            }
+        elif self.pubmed is not None:
+            finding_display = next(
+                (f.code.display for f in view.findings if f.id == claim.finding_id),
+                None,
+            )
+            articles = self.pubmed.search_for_claim(disease_name, finding_display, max_results=3)
+            articles = [a for a in articles if a.abstract]
+            if articles:
+                art = articles[0]
+                source_kind = "pubmed"
+                source_text = art.abstract
+                chunk_payload = {
+                    "chunk_id": f"pmid-{art.pmid}",
+                    "guideline": f"{art.citation_short} - {art.title}",
+                    "section": f"PubMed PMID {art.pmid} Abstract",
+                    "text": art.abstract,
+                }
+                citation_meta = {
+                    "source": "pubmed",
+                    "chunk_id": f"pmid-{art.pmid}",
+                    "title": art.title,
+                    "pmid": art.pmid,
+                    "doi": art.doi,
+                    "url": art.url,
+                    "authors": art.authors,
+                    "journal": art.journal,
+                    "year": art.year,
+                }
+
+        if not chunk_payload:
             return Verdict(
                 verdict_id=f"v-cite-{claim.claim_id}",
                 claim_id=claim.claim_id,
@@ -66,25 +131,18 @@ class CitationEntailmentJudge(BaseVerifier):
                 deterministic=False,
                 verifier=f"{self.name}@{self.version}",
                 model=self.llm.judge_model,
-                reason=f"No guideline chunks found for disease '{disease_name}'",
+                reason=f"No guideline chunks or PubMed abstracts found for disease '{disease_name}'",
                 latency_ms=1,
             )
-
-        target_chunk = relevant_chunks[0]
 
         inputs = {
             "claim": {
                 "claim_id": claim.claim_id,
                 "finding_id": claim.finding_id,
-                "hypothesis": disease_name,
+                "hypothesis": claim_hypothesis,
                 "proposed_relation": claim.proposed_relation,
             },
-            "chunk": {
-                "chunk_id": target_chunk.chunk_id,
-                "guideline": target_chunk.guideline,
-                "section": target_chunk.section,
-                "text": target_chunk.text,
-            },
+            "chunk": chunk_payload,
         }
 
         try:
@@ -115,9 +173,10 @@ class CitationEntailmentJudge(BaseVerifier):
         entails = bool(output.get("entails", False))
 
         # Strict character-for-character span check
-        span = span_check(target_chunk.text, quoted_text)
+        span = span_check(source_text, quoted_text)
         if not span:
             # Hallmark hallucination detection: Quote not found in source text
+            source_label = "PubMed abstract" if source_kind == "pubmed" else "guideline chunk"
             return Verdict(
                 verdict_id=f"v-cite-{claim.claim_id}",
                 claim_id=claim.claim_id,
@@ -127,16 +186,25 @@ class CitationEntailmentJudge(BaseVerifier):
                 deterministic=False,
                 verifier=f"{self.name}@{self.version}",
                 model=self.llm.judge_model,
-                reason="Span check failed: Quoted sentence not found verbatim in guideline chunk",
+                reason=f"Span check failed: Quoted sentence not found verbatim in {source_label}",
                 latency_ms=res.latency_ms,
             )
 
+        citation = Citation(
+            source=citation_meta["source"] or source_kind,
+            chunk_id=citation_meta["chunk_id"] or "",
+            quote=quoted_text,
+            pmid=citation_meta["pmid"],
+            doi=citation_meta["doi"],
+            url=citation_meta["url"],
+            title=citation_meta["title"],
+            authors=citation_meta["authors"],
+            journal=citation_meta["journal"],
+            year=citation_meta["year"],
+            grounded=True,
+        )
+
         if entails:
-            citation = Citation(
-                source=target_chunk.source_corpus,
-                chunk_id=target_chunk.chunk_id,
-                quote=quoted_text,
-            )
             return Verdict(
                 verdict_id=f"v-cite-{claim.claim_id}",
                 claim_id=claim.claim_id,
@@ -155,11 +223,7 @@ class CitationEntailmentJudge(BaseVerifier):
             claim_id=claim.claim_id,
             claim_type=claim.type,
             result=VerdictResult.REFUTE,
-            citation=Citation(
-                source=target_chunk.source_corpus,
-                chunk_id=target_chunk.chunk_id,
-                quote=quoted_text,
-            ),
+            citation=citation,
             deterministic=False,
             verifier=f"{self.name}@{self.version}",
             model=self.llm.judge_model,

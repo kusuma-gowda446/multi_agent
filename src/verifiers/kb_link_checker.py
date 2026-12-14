@@ -12,7 +12,7 @@ the opposite direction, the reason records it as a proposer error (08 section 4)
 
 from typing import Any
 
-from src.common.models import Claim, Verdict
+from src.common.models import Citation, Claim, Verdict
 from src.common.types import ClaimType, VerdictResult
 from src.reasoning.kb import KB
 from src.verifiers.base import BaseVerifier
@@ -100,10 +100,25 @@ class KBLinkChecker(BaseVerifier):
         if claim.proposed_relation and claim.proposed_relation != expected:
             reason += f" (proposer claimed '{claim.proposed_relation}': proposer error)"
 
+        citation = None
+        src = link.entry.source
+        if src.pmid and src.abstract_quote:
+            citation = Citation(
+                source="pubmed",
+                chunk_id=f"pmid-{src.pmid}",
+                quote=src.abstract_quote,
+                pmid=src.pmid,
+                doi=src.doi,
+                url=src.pubmed_url or f"https://pubmed.ncbi.nlm.nih.gov/{src.pmid}/",
+                title=src.title,
+                grounded=True,
+            )
+
         return self._verdict(
             claim,
             result,
             reason,
             kb_entry=link.entry.id,
+            citation=citation,
             latency_ms=1,
         )

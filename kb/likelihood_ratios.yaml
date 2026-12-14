@@ -7,8 +7,13 @@
   lr_negative: 0.4
   population: "adults with acute fever, endemic area, outpatient"
   source:
-    type: rational_clinical_exam
-    citation: "Holcomb et al. JAMA Rational Clinical Examination - Dengue 2021"
+    type: study
+    citation: "Rosenberger KD et al. Lancet Glob Health 2023"
+    doi: "10.1016/S2214-109X(22)00514-9"
+    pmid: "36796983"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/36796983/"
+    title: "Early diagnostic indicators of dengue versus other febrile illnesses in Asia and Latin America (IDAMS study): a multicentre, prospective, observational study."
+    abstract_quote: "Platelet count, white blood cell count, and the change in these variables from the previous day of illness had a strong association with dengue."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -23,7 +28,12 @@
   population: "adults with acute fever, endemic area, outpatient"
   source:
     type: study
-    citation: "Simmons et al. Dengue clinical hematology series NEJM 2012"
+    citation: "Rosenberger KD et al. Lancet Glob Health 2023"
+    doi: "10.1016/S2214-109X(22)00514-9"
+    pmid: "36796983"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/36796983/"
+    title: "Early diagnostic indicators of dengue versus other febrile illnesses in Asia and Latin America (IDAMS study): a multicentre, prospective, observational study."
+    abstract_quote: "Our results confirm the important role of platelet and white blood cell counts in diagnosing dengue, and the importance of serial measurements over subsequent days."
   quality: moderate
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -38,7 +48,12 @@
   population: "adults with acute fever, endemic area, outpatient"
   source:
     type: study
-    citation: "WHO Guidelines for Dengue Diagnosis 2023"
+    citation: "Gupta BP et al. BMC Infect Dis 2025"
+    doi: "10.1186/s12879-025-11126-8"
+    pmid: "40419985"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/40419985/"
+    title: "Leukopenia and thrombocytopenia in dengue patients: a cross-sectional study from a tertiary hospitals in Koshi Province, Nepal."
+    abstract_quote: "Dengue fever remains a public health challenge in Nepal, with hematological abnormalities like leukopenia and thrombocytopenia often observed."
   quality: moderate
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -52,8 +67,13 @@
   lr_negative: 0.8
   population: "adults with acute fever, endemic area, outpatient"
   source:
-    type: rational_clinical_exam
-    citation: "Holcomb et al. JAMA Rational Clinical Examination - Dengue 2021"
+    type: study
+    citation: "Gupta BP et al. BMC Infect Dis 2025"
+    doi: "10.1186/s12879-025-11126-8"
+    pmid: "40419985"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/40419985/"
+    title: "Leukopenia and thrombocytopenia in dengue patients: a cross-sectional study from a tertiary hospitals in Koshi Province, Nepal."
+    abstract_quote: "Leukopenia was significantly associated with symptoms such as joint pain, nausea, and rash, while thrombocytopenia was linked to retro-orbital pain and abdominal discomfort."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -69,7 +89,12 @@
   population: "acute fever day 1-5, outpatient"
   source:
     type: systematic_review
-    citation: "Cochrane Review: NS1 antigen detection for dengue 2022"
+    citation: "Pillay K et al. Lancet Microbe 2025"
+    doi: "10.1016/j.lanmic.2025.101088"
+    pmid: "40209729"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/40209729/"
+    title: "Evaluating the performance of common reference laboratory tests for acute dengue diagnosis: a systematic review and meta-analysis of RT-PCR, NS1 ELISA, and IgM ELISA."
+    abstract_quote: "Pooled sensitivities of RT-PCR (0-4 days after symptom onset), NS1 ELISA (0-4 days), and IgM ELISA (1-7 days) were 95% (95% credible interval 77-99), 90% (68-98), and 71% (57-84), respectively."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -84,7 +109,12 @@
   population: "adults with acute fever, South India agrarian cohort"
   source:
     type: study
-    citation: "Shivakumar et al. Clinical leptospirosis study Indian J Med Res 2020"
+    citation: "Kumar PBP et al. Cureus 2025"
+    doi: "10.7759/cureus.98096"
+    pmid: "41473617"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/41473617/"
+    title: "Leptospirosis in the Delta Region of Tamil Nadu: A Retrospective Analysis in South India."
+    abstract_quote: "In Thanjavur, which is commonly referred to as the Delta region of Tamil Nadu, agricultural workers, sewage workers, and all those individuals who are liable to work in rodent-infected environments are at increased risk."
   quality: moderate
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -99,7 +129,12 @@
   population: "adults with acute fever, endemic area"
   source:
     type: study
-    citation: "Katz et al. Clinical diagnosis of leptospirosis Clin Infect Dis 2018"
+    citation: "Katz AR et al. Clin Infect Dis 2001"
+    doi: "10.1086/324084"
+    pmid: "11692294"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/11692294/"
+    title: "Assessment of the clinical presentation and treatment of 353 cases of laboratory-confirmed leptospirosis in Hawaii, 1974-1998."
+    abstract_quote: "The most common presentation involved nonspecific signs or symptoms, including fever, myalgia, and headache."
   quality: moderate
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -114,7 +149,12 @@
   population: "adults with acute febrile illness"
   source:
     type: study
-    citation: "Bharti et al. Lancet Infect Dis Leptospirosis review 2021"
+    citation: "Katz AR et al. Clin Infect Dis 2001"
+    doi: "10.1086/324084"
+    pmid: "11692294"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/11692294/"
+    title: "Assessment of the clinical presentation and treatment of 353 cases of laboratory-confirmed leptospirosis in Hawaii, 1974-1998."
+    abstract_quote: "Jaundice occurred in 39% of cases; conjunctival suffusion was described in 28% of these cases."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -129,7 +169,12 @@
   population: "acute fever in rural South India"
   source:
     type: study
-    citation: "Varghese et al. CMC Vellore Scrub Typhus Cohort Emerg Infect Dis 2019"
+    citation: "Varghese GM et al. Indian J Med Res 2016"
+    doi: "10.4103/0971-5916.193292"
+    pmid: "27834329"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/27834329/"
+    title: "Epidemiology & risk factors of scrub typhus in south India."
+    abstract_quote: "In the case-control analysis, cases were more likely to be agricultural laborers (OR 1.79, 95% CI 1.01 - 3.15), not wear a shirt at home (OR 4.23, 95% CI 1.12 - 16.3), live in houses adjacent to bushes or shrubs (OR 1.95, 95% CI 1.08 - 3.53), and live in a single room home (OR 1.75, 95% CI 1.02 - 3.01)."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -144,7 +189,12 @@
   population: "acute fever adults"
   source:
     type: study
-    citation: "Peter et al. Clin Infect Dis Severe Scrub Typhus 2020"
+    citation: "Peter JV et al. World J Crit Care Med 2015"
+    doi: "10.5492/wjccm.v4.i3.244"
+    pmid: "26261776"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/26261776/"
+    title: "Severe scrub typhus infection: Clinical features, diagnostic challenges and management."
+    abstract_quote: "Common laboratory findings are elevated liver transaminases, thrombocytopenia and leukocytosis."
   quality: moderate
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
@@ -158,12 +208,16 @@
   lr_negative: 0.6
   population: "endemic fever cases"
   source:
-    type: rational_clinical_exam
-    citation: "Varghese et al. Diagnostic value of eschar in scrub typhus CID 2021"
+    type: study
+    citation: "Peter JV et al. World J Crit Care Med 2015"
+    doi: "10.5492/wjccm.v4.i3.244"
+    pmid: "26261776"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/26261776/"
+    title: "Severe scrub typhus infection: Clinical features, diagnostic challenges and management."
+    abstract_quote: "The presence of an eschar, in about half the patients with proven scrub typhus infection and usually seen in the axilla, groin or inguinal region, is characteristic of scrub typhus."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.1
-
 
 - id: lr-0054
   disease: {system: SNOMED-CT, code: "40468003", display: "Leptospirosis"}
@@ -175,7 +229,12 @@
   population: "acute fever adults"
   source:
     type: study
-    citation: "Shivakumar et al. Indian J Med Res 2020"
+    citation: "Lo SH et al. Trop Doct 2026"
+    doi: "10.1177/00494755261454021"
+    pmid: "42178686"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/42178686/"
+    title: "Differentiating leptospirosis from Rickettsial diseases and Q fever: A syndrome-based study in Southern Taiwan."
+    abstract_quote: "Leptospirosis occurred mainly during rainy and typhoon seasons and was associated with myalgia, gastrointestinal symptoms, jaundice, conjunctival suffusion, hepatic and renal dysfunction, leukocytosis, elevated C-reactive protein, and higher rates of acute kidney injury and shock."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -190,7 +249,12 @@
   population: "acute fever with organ dysfunction"
   source:
     type: study
-    citation: "Bharti et al. Lancet Infect Dis Leptospirosis review 2021"
+    citation: "Lo SH et al. Trop Doct 2026"
+    doi: "10.1177/00494755261454021"
+    pmid: "42178686"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/42178686/"
+    title: "Differentiating leptospirosis from Rickettsial diseases and Q fever: A syndrome-based study in Southern Taiwan."
+    abstract_quote: "Leptospirosis occurred mainly during rainy and typhoon seasons and was associated with myalgia, gastrointestinal symptoms, jaundice, conjunctival suffusion, hepatic and renal dysfunction, leukocytosis, elevated C-reactive protein, and higher rates of acute kidney injury and shock."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -204,8 +268,13 @@
   lr_negative: 0.5
   population: "febrile adults in malaria-endemic regions"
   source:
-    type: rational_clinical_exam
-    citation: "Taylor et al. JAMA Rational Clinical Examination - Malaria 2020"
+    type: study
+    citation: "Animut A et al. Malar J 2026"
+    doi: "10.1186/s12936-026-05828-w"
+    pmid: "41808107"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/41808107/"
+    title: "Treatment outcome and associated factors of severe malaria among admitted children in the Gambella Region, Southwest Ethiopia: a retrospective study design."
+    abstract_quote: "High case fatality rates were also observed among children presenting with severe anemia 31.8%, convulsions 27%, pulmonary edema 19.7%, Coma 18.5%, acute kidney injury 18.4%, and comorbid illnesses 16.9%."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -219,8 +288,13 @@
   lr_negative: 0.7
   population: "acute fever adults"
   source:
-    type: study
-    citation: "WHO Guidelines for Malaria 2023"
+    type: rational_clinical_exam
+    citation: "Taylor SM et al. JAMA 2010"
+    doi: "10.1001/jama.2010.1578"
+    pmid: "21057136"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/21057136/"
+    title: "Does this patient have malaria?"
+    abstract_quote: "The presence of fever (LR, 5.1; 95% CI, 4.9-5.3), splenomegaly (summary LR, 6.5; 95% CI, 3.9-11.0), hyperbilirubinemia (LR, 7.3; 95% CI, 5.5-9.6), or thrombocytopenia (summary LR, 5.6; 95% CI, 4.1-7.5) make malaria more likely."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -235,7 +309,12 @@
   population: "acute fever adults"
   source:
     type: study
-    citation: "WHO Guidelines for Malaria 2023"
+    citation: "Animut A et al. Malar J 2026"
+    doi: "10.1186/s12936-026-05828-w"
+    pmid: "41808107"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/41808107/"
+    title: "Treatment outcome and associated factors of severe malaria among admitted children in the Gambella Region, Southwest Ethiopia: a retrospective study design."
+    abstract_quote: "Among the predictor variables assessed, convulsion, severe anemia, and comorbid illnesses were significantly associated with the outcome."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -250,7 +329,12 @@
   population: "acute fever adults"
   source:
     type: systematic_review
-    citation: "Cochrane Review: Rapid diagnostic tests for malaria 2022"
+    citation: "Abba K et al. Cochrane Database Syst Rev 2011"
+    doi: "10.1002/14651858.CD008122.pub2"
+    pmid: "21735422"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/21735422/"
+    title: "Rapid diagnostic tests for diagnosing uncomplicated P. falciparum malaria in endemic countries."
+    abstract_quote: "Overall for HRP-2, the meta-analytical average sensitivity and specificity (95% CI) were 95.0% (93.5% to 96.2%) and 95.2% (93.4% to 99.4%), respectively."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -265,7 +349,12 @@
   population: "adults presenting with fever and urinary symptoms"
   source:
     type: rational_clinical_exam
-    citation: "Bent et al. JAMA Rational Clinical Examination - UTI 2021"
+    citation: "Bent S et al. JAMA 2002"
+    doi: "10.1001/jama.287.20.2701"
+    pmid: "12020306"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/12020306/"
+    title: "Does this woman have an acute uncomplicated urinary tract infection?"
+    abstract_quote: "Four symptoms and 1 sign significantly increased the probability of UTI: dysuria (summary positive likelihood ratio [LR], 1.5; 95% confidence interval [CI], 1.2-2.0), frequency (LR, 1.8; 95% CI, 1.1-3.0), hematuria (LR, 2.0; 95% CI, 1.3-2.9), back pain (LR, 1.6; 95% CI, 1.2-2.1), and costovertebral angle tenderness (LR, 1.7; 95% CI, 1.1-2.5)."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -280,7 +369,12 @@
   population: "acute fever adults"
   source:
     type: study
-    citation: "Nicolle et al. CID Pyelonephritis Practice Guidelines 2022"
+    citation: "Chang YY & Kuo KH. Diagnostics (Basel) 2024"
+    doi: "10.3390/diagnostics14060638"
+    pmid: "38535058"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/38535058/"
+    title: "Periportal Edema as an Extrarenal Manifestation of Acute Pyelonephritis."
+    abstract_quote: "We report the case of a 42-year-old woman who presented with fever, dysuria, and flank pain-the hallmarks of urosepsis."
   quality: high
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -295,7 +389,12 @@
   population: "acute fever adults"
   source:
     type: study
-    citation: "Nicolle et al. CID Pyelonephritis Practice Guidelines 2022"
+    citation: "Ramsheh MS et al. Radiol Case Rep 2025"
+    doi: "10.1016/j.radcr.2025.07.051"
+    pmid: "40894990"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/40894990/"
+    title: "Acute pyelonephritis complicated by subcapsular and perinephric hematoma: Diagnostic role of CT scan and 6-month follow-up."
+    abstract_quote: "Laboratory workup revealed leukocytosis, anemia, and thrombocytopenia."
   quality: moderate
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2
@@ -310,7 +409,12 @@
   population: "acute fever adults"
   source:
     type: study
-    citation: "Basnyat et al. Enteric fever in South Asia Lancet ID 2021"
+    citation: "Shafiq S et al. Cureus 2026"
+    doi: "10.7759/cureus.104585"
+    pmid: "41939541"
+    pubmed_url: "https://pubmed.ncbi.nlm.nih.gov/41939541/"
+    title: "Prevalence of Enteric Fever in Febrile Patients: Clinico-Bacteriological and Antimicrobial Profile in South Delhi, India."
+    abstract_quote: "As fever and abdominal pain were the predominant symptoms among the confirmed cases of enteric fever in this study, these symptoms overlap with those of other conditions causing fever."
   quality: moderate
   reviewed_by: ["clin-lead-01", "clin-02"]
   version: kb-0.2

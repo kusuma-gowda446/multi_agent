@@ -126,3 +126,109 @@ def test_consistent_narrative():
     )
     verdict = detector.verify(claim, client.view(), kb)
     assert verdict.result == VerdictResult.SUPPORT
+
+
+def test_narrative_contradiction_detector_llm_catches_semantic_conflict(tmp_path):
+    from src.common.llm import LLMClient
+
+    clock = FixedClock("2026-10-15T10:00:00Z")
+    id_factory = SequentialIdFactory()
+    ctx = PatientContext(
+        age=30,
+        sex="male",
+        region="south_india",
+        season="monsoon",
+        setting="OPD",
+        presenting_complaint="acute_fever",
+        illness_day=3,
+    )
+    storage = CaseGraphStorage("enc-contra-llm", ctx)
+    client = GraphClient("ingestion", "0.1.0", "enc-contra-llm", storage, clock, id_factory)
+
+    f_note = Finding(
+        id="f-note-plt",
+        encounter_id="enc-contra-llm",
+        kind="history",
+        code=Concept(system="LOCAL", code="normal-cbc", display="Normal blood counts"),
+        assertion="present",
+        trust_tier=TrustTier.T1,
+        provenance=Provenance(
+            source_id="note-1",
+            source_type="clinical_note",
+            quote="normal blood counts",
+            extractor="ex@1",
+            method="llm",
+        ),
+        confirmation=Confirmation(status="confirmed"),
+    )
+    f_lab = Finding(
+        id="f-lab-plt",
+        encounter_id="enc-contra-llm",
+        kind="lab",
+        code=Concept(system="LOINC", code="777-3", display="Platelets"),
+        value=42.0,
+        unit="10*3/uL",
+        interpretation="low",
+        assertion="present",
+        trust_tier=TrustTier.T2,
+        provenance=Provenance(
+            source_id="lab-1", source_type="lab_lis", extractor="lis", method="field_mapping"
+        ),
+        confirmation=Confirmation(status="confirmed"),
+    )
+    client.add_finding(f_note)
+    client.add_finding(f_lab)
+
+    llm = LLMClient(
+        prompts_dir=tmp_path / "prompts",
+        records_dir=tmp_path / "records",
+        outbound_log_path=tmp_path / "outbound.jsonl",
+        clock=clock,
+    )
+    inputs = {
+        "target_finding": {
+            "id": f_note.id,
+            "display": f_note.code.display,
+            "assertion": f_note.assertion,
+            "value": f_note.value,
+            "unit": f_note.unit,
+            "interpretation": f_note.interpretation,
+            "quote": f_note.provenance.quote,
+        },
+        "other_findings": [
+            {
+                "id": f_lab.id,
+                "display": f_lab.code.display,
+                "assertion": f_lab.assertion,
+                "value": f_lab.value,
+                "unit": f_lab.unit,
+                "interpretation": f_lab.interpretation,
+                "quote": f_lab.provenance.quote,
+            }
+        ],
+    }
+    llm.register_canned_response(
+        "judge",
+        "contradiction-check",
+        "v1",
+        inputs,
+        {
+            "contradicts": True,
+            "conflicting_finding_id": "f-lab-plt",
+            "reason": "Note claims normal blood counts, but Platelets are low at 42.0 10*3/uL.",
+        },
+    )
+
+    kb = KB.load("kb/")
+    detector = NarrativeContradictionDetector(llm=llm)
+    claim = Claim(
+        claim_id="c-check-llm",
+        encounter_id="enc-contra-llm",
+        type=ClaimType.FACT_CONSISTENCY,
+        finding_id="f-note-plt",
+        proposed_by="generator@consistency-check",
+    )
+    verdict = detector.verify(claim, client.view(), kb)
+    assert verdict.result == VerdictResult.REFUTE
+    assert not verdict.deterministic
+    assert "Platelets" in verdict.reason

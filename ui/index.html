@@ -17,7 +17,8 @@
   header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
            margin-bottom: 12px; }
   h1 { font-size: 20px; margin: 0; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; margin: 0 0 10px; color: var(--muted); }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; margin: 0 0 8px; color: var(--muted); }
+  .sub { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
           margin-bottom: 12px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
@@ -27,7 +28,9 @@
   textarea { min-height: 90px; resize: vertical; }
   button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
            background: #fff; cursor: pointer; }
+  button:hover { background: #f8fafc; }
   button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.primary:hover { opacity: .95; }
   button.danger { color: var(--danger); }
   button:disabled { opacity: .5; cursor: default; }
   table { width: 100%; border-collapse: collapse; }
@@ -42,11 +45,19 @@
   .s-RED { background: var(--danger-bg); color: var(--danger); }
   .s-OUT { background: var(--ok-bg); color: var(--ok); }
   .s-OPEN { background: var(--warn-bg); color: var(--warn); }
+  .b-PUBMED { background: var(--ok-bg); color: var(--ok); }
+  .b-DENIED { background: var(--warn-bg); color: var(--warn); }
   .banner { background: var(--danger-bg); border-left: 5px solid var(--danger); color: var(--danger);
             padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-weight: 600; }
   .banner li { font-weight: 500; }
   .muted { color: var(--muted); }
   .why { background: #f8fafc; border: 1px dashed var(--border); border-radius: 6px; padding: 8px; margin-top: 6px; }
+  .box { background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+  .quote { border-left: 3px solid var(--primary); padding-left: 8px; margin-top: 4px; color: #334155; font-size: 12.5px; }
+  .tab-btn { border-radius: 16px; padding: 4px 12px; font-size: 13px; }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  a.pmid-link { color: var(--primary); font-weight: 600; text-decoration: none; }
+  a.pmid-link:hover { text-decoration: underline; }
   .bar { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; min-width: 80px; }
   .bar > span { display: block; height: 100%; background: var(--primary); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -54,6 +65,7 @@
   .warn li { color: var(--warn); }
   .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  details > summary { cursor: pointer; }
   @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -64,8 +76,8 @@
     <div id="status" class="row muted">Loading system status...</div>
   </header>
   <div class="card" style="background:var(--warn-bg);border-color:#fde68a">
-    <strong>Research demo.</strong> Synthetic cases only. Not for clinical use. KB numbers are
-    illustrative and probabilities are uncalibrated. The clinician makes every decision.
+    <strong>Research demo.</strong> Synthetic cases only. Not for clinical use. KB numeric probabilities are
+    illustrative and uncalibrated; citations are grounded in PubMed. The clinician makes every decision.
   </div>
 
   <!-- 1. Intake -->
@@ -103,39 +115,100 @@
     </div>
   </section>
 
-  <!-- 2. Checkpoint 1 -->
-  <section id="cp1" class="card hidden">
-    <h2>2. Checkpoint 1: confirm extracted facts</h2>
-    <p class="muted">Unconfirmed facts never change a score. Check each against its source quote.</p>
-    <div id="cp1Critical"></div>
-    <table><thead><tr><th>Fact</th><th>Value</th><th>Source quote</th><th>Tier</th><th>Decision</th></tr></thead>
-      <tbody id="cp1Body"></tbody></table>
-    <div id="cp1Rejected" class="muted" style="margin-top:8px"></div>
-    <div class="row" style="margin-top:10px"><button id="cp1Btn" class="primary">Submit and continue</button><span id="cp1Msg" class="muted"></span></div>
+  <!-- 2. Human Checkpoint 1 -->
+  <section id="cp1" class="card">
+    <h2>2. Human Checkpoint 1: privacy &amp; required details check</h2>
+    <p class="sub">Confirm no personal details (PII) are present and verify that the extracted details are the ones required before reasoning starts.</p>
+    <div id="cp1Status" class="muted" style="margin-bottom:8px">Step 1 not started yet. Click <strong>Start analysis</strong> above to extract facts for review here.</div>
+    <div id="cp1Content" class="hidden">
+      <div id="cp1PiiBox" class="box" style="margin-bottom:8px"></div>
+      <div id="cp1Critical"></div>
+      <table><thead><tr><th>Fact</th><th>Value</th><th>Source quote</th><th>Tier</th><th>Decision</th></tr></thead>
+        <tbody id="cp1Body"></tbody></table>
+      <div id="cp1Rejected" class="muted" style="margin-top:8px"></div>
+      <div class="box" style="margin-top:10px">
+        <label style="margin-bottom:6px;color:var(--text)"><input id="cp1NoPii" type="checkbox" style="width:auto;margin-right:6px" checked> Confirm: no personal details (name, phone, Aadhaar/ABHA, email) are present</label>
+        <label style="margin:0;color:var(--text)"><input id="cp1ReqDetails" type="checkbox" style="width:auto;margin-right:6px" checked> Confirm: these are the required clinical symptoms and lab details for analysis</label>
+      </div>
+      <div class="row" style="margin-top:10px"><button id="cp1Btn" class="primary">Submit and continue</button><span id="cp1Msg" class="muted"></span></div>
+    </div>
   </section>
 
   <!-- 3. Results -->
   <section id="results" class="hidden">
     <div id="banner"></div>
+    <div id="agentFlow" class="card" style="background:var(--primary-bg);border-color:#bfdbfe">
+      <h2>Workflow &amp; Agent Status (shared Case Graph updates automatically)</h2>
+      <div id="agentStrip" class="row"></div>
+    </div>
     <div class="card">
-      <h2>Must-not-miss (stays until ruled out)</h2>
+      <h2>3. Must-not-miss (stays until ruled out)</h2>
       <table><thead><tr><th>Condition</th><th>Status</th><th>Band</th><th>Rule-out tests</th><th></th></tr></thead>
         <tbody id="mnmBody"></tbody></table>
     </div>
     <div class="card">
-      <h2>Differential (each scored separately: probabilities do not add to 100%)</h2>
-      <table><thead><tr><th>#</th><th>Diagnosis</th><th>Band</th><th>Posterior</th><th>Evidence used</th><th></th></tr></thead>
+      <h2>Differential &amp; Symptom Match (scored separately)</h2>
+      <table><thead><tr><th>#</th><th>Diagnosis</th><th>Band</th><th>Confidence</th><th>Symptoms matched &amp; next check</th><th></th></tr></thead>
         <tbody id="ddxBody"></tbody></table>
       <div id="unscored" style="margin-top:8px"></div>
     </div>
     <div class="two">
-      <div class="card"><h2>Next tests</h2><ol id="tests"></ol><div id="avoided"></div></div>
-      <div class="card"><h2>Ask or examine</h2><ol id="questions"></ol></div>
+      <div class="card" id="questionsCard">
+        <h2>Agent 4 — Step 1: Free Yes/No Questions (₹0, ask first)</h2>
+        <p class="sub">Tick Yes, No, or Not sure for all questions you want to answer, then click Submit.</p>
+        <ol id="questions"></ol>
+        <div class="row" style="margin-top:8px">
+          <button id="qaSubmitBtn" class="primary hidden">Submit selected answers &amp; recalculate</button>
+          <span id="qaMsg" class="muted"></span>
+        </div>
+        <div id="qaAnswered" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h2>Agent 4 — Step 2: Paid Tests (use last, lowest cost first)</h2>
+        <p class="sub" id="paidTestHint">Diagnostic tests that cost money are recommended after free symptom checks.</p>
+        <ol id="tests"></ol>
+        <div id="avoided"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Independent PubMed citations for predicted disease &amp; patient report check</h2>
+      <p class="sub">
+        <strong>Step 1 (Independent):</strong> All known symptoms, signs, and labs of the predicted disease from PubMed (no connection to patient input).
+        <strong>Step 2 (Patient report check):</strong> Marks which features are already mentioned by the patient or given in the report.
+      </p>
+      <div id="diseaseTabs" class="row" style="margin-bottom:10px"></div>
+      <div id="independentPanel"></div>
+      <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px">
+        <div class="muted" style="font-size:12px;margin-bottom:6px">Search PubMed citations directly:</div>
+        <div class="row">
+          <input id="pmDisease" placeholder="Condition (e.g. Dengue, Chikungunya)" style="flex:2;min-width:180px">
+          <input id="pmFinding" placeholder="Finding (optional)" style="flex:2;min-width:160px">
+          <button id="pmSearchBtn">Search PubMed</button>
+        </div>
+        <div id="pmResults" style="margin-top:8px"></div>
+      </div>
     </div>
     <div class="card">
       <h2>Facts and where they came from</h2>
-      <table><thead><tr><th>Fact</th><th>Assertion / value</th><th>Evidence for the KB</th><th>Source</th><th>Tier</th></tr></thead>
+      <table><thead><tr><th>Fact</th><th>Assertion / value</th><th>Evidence for the KB</th><th>Source</th><th>Tier</th><th>Update fact</th></tr></thead>
         <tbody id="factsBody"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Add new clinical update</h2>
+      <p class="sub">Add follow-up notes, new lab results, or vitals to re-evaluate the case immediately.</p>
+      <div class="two">
+        <div><label>New clinical note</label><textarea id="updNote" placeholder="e.g. Eschar noted on right axilla; patient denies bleeding"></textarea></div>
+        <div><label>New lab results (one test per line)</label><textarea id="updLabs" class="mono" placeholder="e.g. Dengue NS1: positive&#10;Platelets: 45 10*3/uL"></textarea></div>
+      </div>
+      <div class="grid" style="margin-top:8px">
+        <div><label>Illness day</label><input id="updDay" type="number" placeholder="(unchanged)"></div>
+        <div><label>Temp (C)</label><input id="updTemp" type="number" step="0.1" placeholder="(unchanged)"></div>
+        <div><label>Systolic BP</label><input id="updSbp" type="number" placeholder="(unchanged)"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="updBtn" class="primary">Update Case</button>
+        <span id="updMsg" class="muted"></span>
+      </div>
     </div>
     <div class="card warn"><h2>Data warnings</h2><ul id="warnings"></ul></div>
     <div class="card">
@@ -175,6 +248,12 @@ function el(tag, attrs = {}, ...children) {
 }
 const pct = (p) => (p === null || p === undefined) ? "-" : (p * 100).toFixed(1) + "%";
 const fill = (node, ...kids) => { node.replaceChildren(...kids.flat()); };
+const pmidLink = (pmid, url) => el("a", {
+  class: "pmid-link",
+  href: url || `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+  target: "_blank",
+  rel: "noopener noreferrer",
+}, `PMID ${pmid}`);
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
@@ -186,10 +265,13 @@ async function api(path, opts = {}) {
 async function loadStatus() {
   const h = await api("/api/health");
   const llm = h.llm || {};
+  const pm = h.pubmed || {};
   const llmText = llm.error ? "LLM error" : (llm.mode === "off" ? "LLM off (KB only)" : "LLM " + llm.mode);
+  const pmText = pm.online ? `PubMed live (${pm.cached_articles || 0} cached)` : `PubMed cache (${pm.cached_articles || 0})`;
   fill($("status"),
     el("span", { class: "badge" }, "KB " + h.kb_version),
     el("span", { class: "badge" }, llmText),
+    el("span", { class: "badge b-PUBMED" }, pmText),
     el("span", { class: "badge b-VERY_LOW" }, "uncalibrated"));
   if (llm.error) $("status").appendChild(el("span", { class: "muted" }, llm.error));
 }
@@ -227,52 +309,219 @@ $("runBtn").addEventListener("click", async () => {
     $("intakeMsg").textContent = `Encounter ${r.encounter_id}: ${r.findings} facts, ${r.rejected.length} rejected by checks`;
     $("cp1Rejected").textContent = r.rejected.length
       ? "Rejected before review: " + r.rejected.map((x) => x.reason).join("; ") : "";
-    if (r.state === "CONFIRM") await showCheckpoint1(); else await showResults();
+    if (r.state === "CONFIRM") {
+      await showCheckpoint1();
+    } else {
+      $("cp1Content").classList.add("hidden");
+      $("cp1Status").textContent = "No unconfirmed (T6) facts needed review — proceeded directly to results.";
+      await showResults({ scroll: true });
+    }
   } catch (e) { $("intakeMsg").textContent = "Error: " + e.message; }
   $("runBtn").disabled = false;
 });
 
 async function showCheckpoint1() {
   const d = await api(`/api/encounters/${encounterId}/checkpoint1`);
-  $("cp1").classList.remove("hidden");
+  $("cp1Status").textContent = `${d.items_to_confirm.length} fact(s) waiting for your confirmation before scoring:`;
+  $("cp1Content").classList.remove("hidden");
+  $("cp1Btn").disabled = false;
+  $("cp1Msg").textContent = "";
+  fill($("cp1PiiBox"),
+    el("span", { class: "badge " + (d.pii_clean ? "b-PUBMED" : "b-DENIED") }, d.pii_clean ? "Privacy OK" : "PII Redacted"),
+    el("span", {}, d.pii_summary || "No personal details (PII) detected."));
   fill($("cp1Critical"), d.critical_summary.map((c) => el("div", { class: "banner" }, c)));
   fill($("cp1Body"), d.items_to_confirm.map((it) => {
-    const sel = el("select", { "data-id": it.finding_id },
-      el("option", { value: "confirm" }, "Confirm"), el("option", { value: "reject" }, "Reject"));
+    const sel = el("select", { "data-id": it.finding_id, "data-has-val": it.value !== null ? "1" : "0" },
+      el("option", { value: "confirm" }, "Confirm"),
+      el("option", { value: "edit" }, "Edit"),
+      el("option", { value: "reject" }, "Reject"));
+    const editBox = it.value !== null
+      ? el("input", { type: "number", step: "any", class: "hidden", "data-edit-for": it.finding_id, value: it.value, style: "margin-top:4px;width:110px" })
+      : el("select", { class: "hidden", "data-edit-for": it.finding_id, style: "margin-top:4px;width:120px" },
+          el("option", { value: "present", ...(it.assertion === "present" ? { selected: "selected" } : {}) }, "present"),
+          el("option", { value: "absent", ...(it.assertion === "absent" ? { selected: "selected" } : {}) }, "absent"),
+          el("option", { value: "unknown", ...(it.assertion === "unknown" ? { selected: "selected" } : {}) }, "unknown"));
+    sel.addEventListener("change", () => editBox.classList.toggle("hidden", sel.value !== "edit"));
     const value = it.value !== null ? `${it.value} ${it.unit || ""} (${it.interpretation || ""})` : it.assertion;
     return el("tr", {}, el("td", {}, it.display), el("td", {}, value),
-      el("td", { class: "mono" }, it.quote || "-"), el("td", {}, it.trust_tier + " / " + it.source_type), el("td", {}, sel));
+      el("td", { class: "mono" }, it.quote || "-"), el("td", {}, it.trust_tier + " / " + it.source_type),
+      el("td", {}, sel, editBox));
   }));
   $("cp1").scrollIntoView({ behavior: "smooth" });
 }
 
 $("cp1Btn").addEventListener("click", async () => {
-  $("cp1Btn").disabled = true; $("cp1Msg").textContent = "Running the reasoning loop...";
+  if (!$("cp1NoPii").checked || !$("cp1ReqDetails").checked) {
+    $("cp1Msg").textContent = "Please confirm both privacy (no personal details) and required details checkboxes.";
+    return;
+  }
+  $("cp1Btn").disabled = true; $("cp1Msg").textContent = "Running agents & updating Case Graph...";
   try {
-    const decisions = [...document.querySelectorAll("#cp1Body select")].map((s) => ({ finding_id: s.dataset.id, action: s.value }));
-    await api(`/api/encounters/${encounterId}/checkpoint1/submit`, { method: "POST", body: JSON.stringify({ encounter_id: encounterId, decisions }) });
-    $("cp1Msg").textContent = "Done";
-    await showResults();
-  } catch (e) { $("cp1Msg").textContent = "Error: " + e.message; }
-  $("cp1Btn").disabled = false;
+    const decisions = [...document.querySelectorAll("#cp1Body select[data-id]")].map((s) => {
+      const dec = { finding_id: s.dataset.id, action: s.value };
+      if (s.value === "edit") {
+        const inp = document.querySelector(`[data-edit-for="${s.dataset.id}"]`);
+        if (s.dataset.hasVal === "1" && inp && inp.value !== "") dec.edited_value = Number(inp.value);
+        else if (inp) dec.edited_assertion = inp.value;
+      }
+      return dec;
+    });
+    await api(`/api/encounters/${encounterId}/checkpoint1/submit`, {
+      method: "POST",
+      body: JSON.stringify({
+        encounter_id: encounterId,
+        decisions,
+        no_personal_details_confirmed: $("cp1NoPii").checked,
+        required_details_confirmed: $("cp1ReqDetails").checked,
+      })
+    });
+    $("cp1Msg").textContent = "Confirmed";
+    await showResults({ scroll: true });
+  } catch (e) { $("cp1Msg").textContent = "Error: " + e.message; $("cp1Btn").disabled = false; }
 });
+
+function renderIndependentProfile(prof) {
+  if (!prof) return el("div", { class: "muted" }, "No PubMed profile available.");
+  const sourcesBox = el("div", { class: "box" },
+    el("div", { style: "font-weight:600;margin-bottom:4px" }, `PubMed sources for ${prof.disease_name}:`),
+    prof.sources.length
+      ? prof.sources.map((src) => el("div", { class: "row", style: "margin-bottom:3px" },
+          el("span", { class: "badge b-PUBMED" }, "PubMed"),
+          pmidLink(src.pmid, src.pubmed_url),
+          el("span", {}, src.citation || ""),
+          src.title ? el("span", { class: "muted", style: "font-size:12.5px" }, "— " + src.title) : null))
+      : el("div", { class: "muted" }, "No PubMed articles found."));
+
+  const counts = el("div", { class: "row", style: "margin:8px 0" },
+    el("span", { class: "badge b-PUBMED" }, `✓ ${prof.mentioned_count} in patient report`),
+    el("span", { class: "badge b-DENIED" }, `✗ ${prof.denied_count} denied / normal`),
+    el("span", { class: "badge b-VERY_LOW" }, `○ ${prof.not_mentioned_count} not mentioned`));
+
+  const tbl = el("table", {},
+    el("thead", {}, el("tr", {},
+      el("th", {}, "Disease feature (independent)"),
+      el("th", {}, "Patient report mark"),
+      el("th", {}, "PubMed citation"))),
+    el("tbody", {}, prof.features.map((f) => {
+      const statusBadge = f.patient_status === "mentioned_in_report"
+        ? el("span", { class: "badge b-PUBMED" }, "✓ Mentioned / in report")
+        : f.patient_status === "denied_or_normal"
+          ? el("span", { class: "badge b-DENIED" }, "✗ Denied / normal")
+          : el("span", { class: "badge b-VERY_LOW" }, "○ Not mentioned");
+      const patientNote = f.patient_status === "not_mentioned"
+        ? null
+        : el("div", { class: "muted", style: "font-size:12px;margin-top:2px" }, f.patient_evidence || "");
+      const quoteEl = f.quote
+        ? el("details", { style: "margin-top:2px" },
+            el("summary", { class: "muted", style: "font-size:12px" }, "Show PubMed quote"),
+            el("div", { class: "quote" }, `"${f.quote}"`))
+        : null;
+      return el("tr", {},
+        el("td", {}, el("strong", {}, f.name), el("span", { class: "muted", style: "font-size:12px;margin-left:6px" }, `(${f.category})`)),
+        el("td", {}, statusBadge, patientNote),
+        el("td", {},
+          f.pmid ? pmidLink(f.pmid, f.pubmed_url) : el("span", { class: "muted" }, f.citation || "-"),
+          f.citation && f.pmid ? el("span", { class: "muted", style: "font-size:12px;margin-left:6px" }, f.citation) : null,
+          quoteEl));
+    })));
+
+  return el("div", {}, sourcesBox, counts, tbl);
+}
 
 function whyPanel(h) {
   const box = el("div", { class: "why hidden" });
   box.appendChild(el("div", {}, `Prior ${pct(h.prior)} (KB, for this complaint, age band, season, region)`));
-  if (!h.lr_trail.length) box.appendChild(el("div", { class: "muted" }, "No verified evidence changed this score."));
+  if (!h.lr_trail.length) box.appendChild(el("div", { class: "muted" }, "No verified KB evidence changed this score."));
   for (const t of h.lr_trail) {
     box.appendChild(el("div", {}, `x LR ${t.lr} : ${t.evidence}  [${t.kb_entry}, ${t.quality || "?"}]`));
     box.appendChild(el("div", { class: "muted", style: "margin-left:14px" },
-      `verified by ${t.verifier || "?"}: ${t.verdict_reason || ""}. Citation (unverified placeholder): ${t.citation || "-"}`));
+      `verified by ${t.verifier || "?"}: ${t.verdict_reason || ""}`));
+    box.appendChild(el("div", { class: "row", style: "margin-left:14px;margin-top:2px" },
+      t.pmid ? el("span", { class: "badge b-PUBMED" }, "PubMed Grounded") : null,
+      t.pmid ? pmidLink(t.pmid, t.pubmed_url) : null,
+      el("span", {}, t.citation || "-")));
+    if (t.quote) box.appendChild(el("div", { class: "quote", style: "margin-left:14px" }, `"${t.quote}"`));
   }
-  box.appendChild(el("div", {}, `= raw posterior ${pct(h.p_raw)} (shown uncalibrated)`));
+  if (h.citations && h.citations.length) {
+    for (const c of h.citations) {
+      box.appendChild(el("div", { class: "row", style: "margin-left:14px;margin-top:4px" },
+        el("span", { class: "badge b-PUBMED" }, c.pmid ? "PubMed" : "Guideline"),
+        c.pmid ? pmidLink(c.pmid, c.pubmed_url) : null,
+        el("span", {}, `${c.finding || "Claim"}: ${c.citation || ""}`)));
+      if (c.quote) box.appendChild(el("div", { class: "quote", style: "margin-left:14px" }, `"${c.quote}"`));
+    }
+  }
+  box.appendChild(el("div", { style: "margin-top:4px" }, `= raw posterior ${pct(h.p_raw)} (shown uncalibrated)`));
   return box;
 }
 
-async function showResults() {
+async function runPubmedLookup(disease, finding = "") {
+  const params = new URLSearchParams({ disease });
+  if (finding) params.set("finding", finding);
+  $("pmResults").textContent = `Searching PubMed for "${disease}"...`;
+  try {
+    const res = await api(`/api/pubmed/search?${params.toString()}`);
+    if (!res.articles.length) {
+      $("pmResults").textContent = `No PubMed articles found for "${disease}".`;
+      return;
+    }
+    fill($("pmResults"), res.articles.map((a) => el("div", { class: "box" },
+      el("div", { class: "row" },
+        el("span", { class: "badge b-PUBMED" }, "PubMed"),
+        pmidLink(a.pmid, a.url),
+        el("strong", {}, a.citation)),
+      el("div", { style: "margin-top:2px" }, a.title),
+      a.quote ? el("div", { class: "quote" }, `"${a.quote}"`) : null)));
+  } catch (e) {
+    $("pmResults").textContent = "PubMed lookup error: " + e.message;
+  }
+}
+
+$("pmSearchBtn").addEventListener("click", () => {
+  const d = $("pmDisease").value.trim();
+  if (d) runPubmedLookup(d, $("pmFinding").value.trim());
+});
+
+let pendingAnswers = {};
+
+function updateQaStatus() {
+  const count = Object.keys(pendingAnswers).length;
+  $("qaSubmitBtn").disabled = count === 0;
+  $("qaMsg").textContent = count ? `${count} question(s) selected — select more or click Submit.` : "";
+}
+
+$("qaSubmitBtn").addEventListener("click", async () => {
+  const entries = Object.values(pendingAnswers);
+  if (!entries.length) return;
+  $("qaSubmitBtn").disabled = true;
+  $("qaMsg").textContent = `Applying ${entries.length} answer(s) & recalculating...`;
+  try {
+    await api(`/api/encounters/${encounterId}/questions/answer-batch`, {
+      method: "POST",
+      body: JSON.stringify({ answers: entries }),
+    });
+    pendingAnswers = {};
+    await showResults({ scroll: false });
+  } catch (e) {
+    $("qaMsg").textContent = "Error: " + e.message;
+    $("qaSubmitBtn").disabled = false;
+  }
+});
+
+async function showResults({ scroll = false } = {}) {
   const s = await api(`/api/encounters/${encounterId}/screen`);
   $("results").classList.remove("hidden");
+  pendingAnswers = {};
+
+  const ag = (s.system && s.system.agents) || {};
+  const daText = ag.devils_advocate || "paused";
+  const daPaused = daText.startsWith("paused");
+  fill($("agentStrip"),
+    el("span", { class: "badge b-PUBMED" }, "Checkpoint 1 ✓"),
+    el("span", { class: "badge" }, `Agent 1 Proposer: ${ag.proposer || "active"}`),
+    el("span", { class: "badge " + (daPaused ? "b-VERY_LOW" : "b-DENIED") }, `Agent 2 Devil's Advocate: ${daText}`),
+    el("span", { class: "badge b-PUBMED" }, `Agent 3 Citations: ${ag.evidence || "grounded"}`),
+    el("span", { class: "badge" }, `Agent 4 Free Q&A (${s.questions.length}) → Paid Tests (${s.next_steps.filter((t) => !t.avoided).length})`));
 
   fill($("banner"), s.escalations.length
     ? el("div", { class: "banner" }, "ESCALATION (acknowledge before acting)", el("ul", {}, s.escalations.map((e) => el("li", {}, e))))
@@ -295,36 +544,161 @@ async function showResults() {
 
   fill($("ddxBody"), s.differential.flatMap((h, i) => {
     const why = whyPanel(h);
+    const evSum = h.evidence_summary || {};
+    const hintText = evSum.next_step_hint || (h.lr_trail.map((t) => `${t.evidence} (x${t.lr})`).join(", ") || "-");
     const row = el("tr", {}, el("td", {}, i + 1),
       el("td", {}, h.name, h.must_not_miss ? el("span", { class: "badge s-OPEN", style: "margin-left:6px" }, "MNM") : null,
         el("div", { class: "muted" }, "origin: " + h.origin.join(", ")), why),
       el("td", {}, el("span", { class: "badge b-" + h.band }, h.band)),
       el("td", {}, el("div", { class: "bar" }, el("span", { style: `width:${Math.round((h.p_calibrated || 0) * 100)}%` })), pct(h.p_calibrated)),
-      el("td", { class: "muted" }, h.lr_trail.map((t) => `${t.evidence} (x${t.lr})`).join(", ") || "-"),
+      el("td", {}, el("div", {}, hintText),
+        el("div", { class: "muted", style: "font-size:12px" }, "LR evidence: " + (h.lr_trail.map((t) => `${t.evidence} (x${t.lr})`).join(", ") || "none yet"))),
       el("td", {}, el("button", { onclick: () => why.classList.toggle("hidden") }, "why?")));
     return [row];
   }));
   fill($("unscored"), s.unscored.length
-    ? [el("strong", {}, "Also consider (no KB data, not scored): "), s.unscored.map((u) => el("span", { class: "badge b-UNSCORED", title: u.rationale }, u.name))]
+    ? [el("strong", {}, "Also consider (PubMed / LLM candidates): "), s.unscored.map((u) => el("span", { class: "badge b-UNSCORED", title: (u.evidence_summary && u.evidence_summary.next_step_hint) || u.rationale }, u.name))]
+    : []);
+
+  const allProfiles = [
+    ...s.differential.filter((h) => h.independent_evidence).map((h) => ({ name: h.name, prof: h.independent_evidence })),
+    ...s.unscored.filter((u) => u.independent_evidence).map((u) => ({ name: u.name, prof: u.independent_evidence })),
+  ];
+  const selectProfile = (idx) => {
+    [...$("diseaseTabs").children].forEach((b, j) => b.classList.toggle("active", j === idx));
+    fill($("independentPanel"), allProfiles[idx] ? renderIndependentProfile(allProfiles[idx].prof) : []);
+  };
+  fill($("diseaseTabs"), allProfiles.map((p, idx) =>
+    el("button", { class: "tab-btn" + (idx === 0 ? " active" : ""), onclick: () => selectProfile(idx) }, p.name)));
+  if (allProfiles.length) selectProfile(0);
+  else fill($("independentPanel"), el("div", { class: "muted" }, "No predicted diseases to display."));
+
+  fill($("questions"), s.questions.length
+    ? s.questions.map((q) => {
+        const key = q.finding_name.toLowerCase();
+        const btns = ["yes", "no", "unknown"].map((ansVal) => {
+          const label = ansVal === "yes" ? "Yes" : ansVal === "no" ? "No" : "Not sure";
+          const b = el("button", {
+            type: "button",
+            onclick: () => {
+              if (pendingAnswers[key] && pendingAnswers[key].answer === ansVal) {
+                delete pendingAnswers[key];
+                b.classList.remove("primary");
+              } else {
+                pendingAnswers[key] = {
+                  finding_code: q.finding_code,
+                  finding_name: q.finding_name,
+                  answer: ansVal,
+                };
+                btns.forEach((other) => other.classList.remove("primary"));
+                b.classList.add("primary");
+              }
+              updateQaStatus();
+            }
+          }, label);
+          return b;
+        });
+        return el("li", { style: "margin-bottom:10px" },
+          el("div", {},
+            el("span", { class: "badge b-PUBMED" }, "FREE ₹0"),
+            el("strong", {}, q.question_text)),
+          el("div", { class: "muted", style: "font-size:12.5px;margin:2px 0 4px" }, `${q.exam_instruction} — checks: ${(q.targets && q.targets.length ? q.targets.join(", ") : q.target_disease)}`),
+          el("div", { class: "row" }, btns));
+      })
+    : [el("div", { class: "muted" }, "All high-yield free symptom questions are answered. Check paid tests next if still needed.")]);
+  $("qaSubmitBtn").classList.toggle("hidden", s.questions.length === 0);
+  updateQaStatus();
+  const answeredQa = s.findings.filter((f) => f.source === "transcript" && f.quote && f.quote.startsWith("Patient answered "));
+  fill($("qaAnswered"), answeredQa.length
+    ? [el("div", { class: "muted", style: "font-size:12px;margin-bottom:4px" }, "Answered so far:"),
+       answeredQa.map((f) => el("span", { class: "badge " + (f.assertion === "present" ? "b-PUBMED" : f.assertion === "absent" ? "b-DENIED" : "b-VERY_LOW") },
+         `${f.display}: ${f.assertion === "present" ? "Yes" : f.assertion === "absent" ? "No" : "Not sure"}`))]
     : []);
 
   const recs = s.next_steps.filter((t) => !t.avoided), avoided = s.next_steps.filter((t) => t.avoided);
-  fill($("tests"), recs.map((t) => el("li", {}, el("strong", {}, t.name), ` (targets ${t.targets.join(", ")}, ~${t.turnaround_hours} h) `, el("div", { class: "muted" }, t.reason))));
+  $("paidTestHint").textContent = s.questions.length
+    ? "Answer the free Yes/No questions on the left first; only order paid tests if uncertainty remains."
+    : "Free symptom checks completed. Order the lowest-cost diagnostic test below if needed to confirm.";
+  fill($("tests"), recs.map((t) => el("li", { style: "margin-bottom:8px" },
+    el("span", { class: "badge b-DENIED" }, t.cost_inr ? `₹${Math.round(t.cost_inr)}` : "Paid test"),
+    el("strong", {}, t.name), ` (targets ${t.targets.join(", ")}, ~${t.turnaround_hours} h)`,
+    el("div", { class: "muted" }, t.reason))));
   fill($("avoided"), avoided.map((t) => el("div", { class: "muted" }, "Avoided: " + t.name + ". " + t.reason)));
-  fill($("questions"), s.questions.map((q) => el("li", {}, q.question_text, el("div", { class: "muted" }, `${q.exam_instruction} (for ${q.target_disease})`))));
 
-  fill($("factsBody"), s.findings.map((f) => el("tr", {},
-    el("td", {}, f.display), el("td", {}, f.value !== null ? `${f.value} ${f.unit || ""} ${f.interpretation || ""}` : f.assertion),
-    el("td", { class: "muted" }, f.evidence.join("; ") || "-"),
-    el("td", { class: "mono" }, `${f.source}: ${f.quote || "-"}`), el("td", {}, `${f.tier} ${f.status}`))));
+  fill($("factsBody"), s.findings.map((f) => {
+    const actCell = el("td", { class: "row" },
+      el("button", {
+        onclick: async () => {
+          if (f.value !== null) {
+            const val = prompt(`New numeric value for ${f.display} (current: ${f.value}):`, String(f.value));
+            if (val === null || val.trim() === "" || Number.isNaN(Number(val))) return;
+            await api(`/api/encounters/${encounterId}/findings/${f.id}/action`, {
+              method: "POST", body: JSON.stringify({ action: "edit", edited_value: Number(val) })
+            });
+          } else {
+            const nextAssertion = f.assertion === "present" ? "absent" : "present";
+            await api(`/api/encounters/${encounterId}/findings/${f.id}/action`, {
+              method: "POST", body: JSON.stringify({ action: "edit", edited_assertion: nextAssertion })
+            });
+          }
+          await showResults();
+        }
+      }, f.value !== null ? "Edit" : (f.assertion === "present" ? "Mark absent" : "Mark present")),
+      f.status !== "rejected"
+        ? el("button", {
+            class: "danger",
+            onclick: async () => {
+              await api(`/api/encounters/${encounterId}/findings/${f.id}/action`, {
+                method: "POST", body: JSON.stringify({ action: "reject" })
+              });
+              await showResults();
+            }
+          }, "Reject")
+        : el("button", {
+            onclick: async () => {
+              await api(`/api/encounters/${encounterId}/findings/${f.id}/action`, {
+                method: "POST", body: JSON.stringify({ action: "confirm" })
+              });
+              await showResults();
+            }
+          }, "Restore"));
+    return el("tr", {},
+      el("td", {}, f.display), el("td", {}, f.value !== null ? `${f.value} ${f.unit || ""} ${f.interpretation || ""}` : f.assertion),
+      el("td", { class: "muted" }, f.evidence.join("; ") || "-"),
+      el("td", { class: "mono" }, `${f.source}: ${f.quote || "-"}`), el("td", {}, `${f.tier} ${f.status}`),
+      actCell);
+  }));
 
   fill($("warnings"), s.data_warnings.map((w) => el("li", {}, w)));
   const ans = $("demoHint").dataset.answer;
   fill($("sysinfo"), `encounter ${s.encounter_id} | state ${s.run_state} | rounds ${s.system.rounds} | events ${s.system.events} | KB ${s.system.kb_version} | proposer ${s.system.proposer || "not used"} | verifiers ${s.system.verifiers.join(", ")}`,
     s.decision ? el("div", {}, `Decision recorded: ${s.decision.action} (${s.decision.reason_code}) at ${s.decision.at}`) : null,
     (s.decision && ans) ? el("div", {}, `Demo case expected answer: ${ans}`) : null);
-  $("results").scrollIntoView({ behavior: "smooth" });
+  if (scroll) $("results").scrollIntoView({ behavior: "smooth" });
 }
+
+$("updBtn").addEventListener("click", async () => {
+  $("updBtn").disabled = true; $("updMsg").textContent = "Updating...";
+  try {
+    const body = {
+      clinical_note: $("updNote").value,
+      lab_text: $("updLabs").value,
+      vitals: { temperature_c: num("updTemp"), systolic_bp: num("updSbp") },
+      illness_day: num("updDay"),
+    };
+    const r = await api(`/api/encounters/${encounterId}/update`, { method: "POST", body: JSON.stringify(body) });
+    $("updNote").value = ""; $("updLabs").value = ""; $("updTemp").value = ""; $("updSbp").value = ""; $("updDay").value = "";
+    $("updMsg").textContent = `Updated (round ${r.round}, +${r.added_findings} facts).`;
+    if (r.state === "CONFIRM") {
+      await showCheckpoint1();
+    } else {
+      $("cp1Content").classList.add("hidden");
+      $("cp1Status").textContent = `Updated in round ${r.round} — no unconfirmed (T6) facts needed review.`;
+      await showResults();
+    }
+  } catch (e) { $("updMsg").textContent = "Error: " + e.message; }
+  $("updBtn").disabled = false;
+});
 
 $("decideBtn").addEventListener("click", async () => {
   try {
@@ -336,7 +710,10 @@ $("decideBtn").addEventListener("click", async () => {
 });
 
 $("newBtn").addEventListener("click", () => {
-  encounterId = null; $("cp1").classList.add("hidden"); $("results").classList.add("hidden");
+  encounterId = null;
+  $("cp1Content").classList.add("hidden");
+  $("cp1Status").textContent = "Step 1 not started yet. Click Start analysis above to extract facts for review here.";
+  $("results").classList.add("hidden");
   $("intakeMsg").textContent = ""; $("decideMsg").textContent = ""; window.scrollTo({ top: 0, behavior: "smooth" });
 });
 

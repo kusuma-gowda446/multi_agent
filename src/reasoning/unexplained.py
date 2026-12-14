@@ -61,8 +61,9 @@ def unexplained_findings(view: CaseView, top_k: int = 5) -> list[Finding]:
     top_hyps = view.top_hypotheses(k=top_k)
     top_hyp_ids = {h.id for h in top_hyps}
 
-    # Find finding IDs with verified SUPPORT verdicts connecting to any top-k hypothesis
-    explained_finding_ids: set[str] = set()
+    # Query the NetworkX property graph for findings connected via `supports` edges,
+    # plus verdict-based fallback for standalone CaseView fixtures.
+    explained_finding_ids: set[str] = view.explained_finding_ids(top_hyp_ids)
     for c in view.claims:
         if c.hypothesis_id in top_hyp_ids and c.finding_id:
             verdict = view.verdict_for(c.claim_id)

@@ -29,7 +29,11 @@
       "properties": {
         "type": {"enum": ["systematic_review", "study", "rational_clinical_exam", "local_data", "model_validation", "expert_opinion"]},
         "citation": {"type": "string"},
-        "doi": {"type": ["string", "null"]}
+        "doi": {"type": ["string", "null"]},
+        "pmid": {"type": ["string", "null"]},
+        "pubmed_url": {"type": ["string", "null"]},
+        "title": {"type": ["string", "null"]},
+        "abstract_quote": {"type": ["string", "null"]}
       }
     },
     "quality": {"enum": ["high", "moderate", "low", "expert-opinion"]},

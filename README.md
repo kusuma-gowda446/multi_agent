@@ -16,38 +16,32 @@ MedAgents couples structured medical knowledge bases with Bayesian log-odds reas
 ## Architecture Overview
 
 ```
-                                      +-------------------------+
-                                      |    Human Checkpoint 1   |
-                                      |  (Clinician confirms T6)|
-                                      +------------+------------+
-                                                   |
-[Patient Data] ---> [ Ingestion ] ---> [ Case Graph (T1-T5) ] <---> [ Imaging Models ]
-                                                   |
-                                                   v
-                                      +-------------------------+
-                                      |     Orchestrator        |
-                                      |  (Deterministic Engine) |
-                                      +------------+------------+
-                                                   |
-                   +-------------------------------+-------------------------------+
-                   |                               |                               |
-                   v                               v                               v
-          [ Candidate Proposer ]          [ Tool Verifiers ]              [ Bayes Scorer ]
-          (KB Priors + LLM Propose)     (KB Links, Labs, MNM)           (Log-Odds & Calibration)
-                   |                               |                               |
-                   +-------------------------------+-------------------------------+
-                                                   |
-                                                   v
-                                      +-------------------------+
-                                      |    Next Action Plan     |
-                                      | (High-yield test recs)  |
-                                      +------------+------------+
-                                                   |
-                                                   v
-                                      +-------------------------+
-                                      |    Human Checkpoint 2   |
-                                      | (Clinician Screen & UI) |
-                                      +-------------------------+
+[Patient Data] ---> [ Ingestion & PII Scrub ] ---> [ Human Checkpoint 1 ]
+                                                          |
+                          +-------------------------------+
+                          v
+        [ Event-Sourced NetworkX Case Graph (MultiDiGraph) ]
+             (shared across all agents; updates dynamically)
+                          |
+                          v
+                 +--------+--------+
+                 |  Orchestrator   |
+                 +--------+--------+
+                          |
+    +---------------------+---------------------+---------------------+
+    v                     v                     v                     v
+[Agent 1]             [Agent 2]             [Agent 3]             [Agent 4]
+Proposer         Devil's Advocate       PubMed Citations      Lowest-Cost Plan
+(Proposes        (Active ONLY if        (Independent evidence  (Free ₹0 Yes/No Qs
+diseases)        symptoms left out;     + patient overlay      first; paid tests
+                 otherwise PAUSED)      -> graph links)        recommended last)
+                          |
+                          v
+              [ Bayesian Log-Odds Scorer ]
+                          |
+                          v
+                [ Human Checkpoint 2 ]
+                (Clinician Decision UI)
 ```
 
 ### Seven Core Safety Principles
@@ -107,7 +101,11 @@ pip install -r requirements-dev.txt
 ```bash
 cp .env.example .env
 ```
-The default is `MEDAGENTS_LLM_MODE=off` (KB and deterministic verifiers only). To run with an LLM (local Ollama, the lab server, a hosted API, or offline replay), see [docs/DEMO.md](docs/DEMO.md).
+By default, `.env.example` sets `MEDAGENTS_LLM_MODE=off` (KB + deterministic verifiers + local PubMed cache only). To activate live LLM agents with single-key auto-detection:
+1. Set `MEDAGENTS_LLM_MODE=auto` and `MEDAGENTS_ALLOW_EXTERNAL_LLM=synthetic-data-only` (synthetic data only).
+2. Append **any one** provider key to `.env`: `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GROQ_API_KEY`, or `OPENROUTER_API_KEY` (plus optional `MEDAGENTS_LLM_MODEL=...`).
+   - With `GROQ_API_KEY` alone, MedAgents automatically pairs `openai/gpt-oss-20b` (proposer) with `qwen/qwen3.8-27b` (judge) across independent model families.
+   - Or configure separate local/remote proposer & judge backends via `MEDAGENTS_PROPOSER_*` and `MEDAGENTS_JUDGE_*` (see [docs/DEMO.md](docs/DEMO.md)).
 
 ---
 
@@ -209,22 +207,29 @@ medagents/
 │   ├── claim.schema.json          # Propositions routed to verifiers
 │   └── verdict.schema.json        # Verifier judgements with citations
 │
+├── main.py                        # Root uvicorn entrypoint (uvicorn main:app)
 ├── kb/                            # Curated, versioned medical knowledge base
 │   ├── priors.csv                 # Baseline disease probabilities by region/season
 │   ├── likelihood_ratios.yaml     # Evidence-to-disease likelihood ratios
 │   ├── finding_groups.yaml        # Correlated finding definitions (e.g. CBC)
-│   ├── tests.csv                  # Diagnostic test sensitivities & specificities
+│   ├── tests.csv                  # Diagnostic test sensitivities, specificities & INR costs
 │   └── must_not_miss/             # Critical red-flag emergency lists
 │
+├── corpus/                        # Grounded guideline & local PubMed article cache
+│   ├── fever_guidelines.yaml      # Curated guideline snippets
+│   └── pubmed_cache.json          # Cached PubMed abstracts/PMIDs for truth grounding
+│
+├── prompts/                       # Versioned LLM prompt templates
+│
 ├── src/                           # Application source code
-│   ├── common/                    # Pydantic models, enums, errors, span check, clock
-│   ├── graph/                     # Scoped case graph client & append-only event log
-│   ├── ingestion/                 # Parsers, normalizers, and DDXPlus loader
-│   ├── reasoning/                 # KB loader, Bayesian log-odds scorer, calibration
-│   ├── verifiers/                 # Deterministic checkers (KB links, labs, MNM)
-│   ├── orchestrator/              # Deterministic state machine & targeted dispatch
-│   ├── planner/                   # Next action diagnostic test recommender
-│   └── api/                       # FastAPI backend for clinician screen
+│   ├── common/                    # Pydantic models, enums, LLM client, span check, clock
+│   ├── graph/                     # Event-sourced NetworkX property graph & permissions
+│   ├── ingestion/                 # Note/lab/vitals parsers, PII de-id, DDXPlus loader
+│   ├── reasoning/                 # KB, proposer, PubMed grounder, disease profile, scorer, Q&A
+│   ├── verifiers/                 # Deterministic checkers + citation & contradiction judges
+│   ├── orchestrator/              # State machine, conditional devil's advocate & dispatch
+│   ├── planner/                   # Cost-aware test recommendation models
+│   └── api/                       # FastAPI backend for clinician screen & checkpoints
 │
 ├── ui/                            # Clinician web dashboard
 │   └── index.html                 # Interactive decision support interface

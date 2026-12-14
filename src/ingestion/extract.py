@@ -194,8 +194,9 @@ def extract_findings_from_text(
     rejected_facts: list[dict[str, Any]] = []
     critical_values: list[str] = []
 
-    # Step 1: Extract items (LLM-assisted or fallback clinical regex extraction)
+    # Step 1: Extract items (LLM-first when configured; rule-based fallback only if LLM is off/unavailable)
     raw_items: list[dict[str, Any]] = []
+    used_llm = False
 
     if llm is not None:
         inputs = {
@@ -212,11 +213,12 @@ def extract_findings_from_text(
                 max_retries=1,
             )
             raw_items = res.output.get("extracted_items", [])
+            used_llm = True
         except (LLMUnavailable, LLMInvalidOutput) as exc:
-            logger.warning("LLM extraction failed: %s. Using rule-based extractor.", exc)
+            logger.warning("LLM extraction failed: %s. Using rule-based fallback.", exc)
             raw_items = []
 
-    if not raw_items:
+    if not used_llm:
         # Rule-based fallback extractor for common clinical terms in fever scope
         rule_targets = [
             ("Fever", "symptom", "present"),

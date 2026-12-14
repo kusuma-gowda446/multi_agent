@@ -17,9 +17,17 @@
       "type": ["object", "null"],
       "additionalProperties": false,
       "properties": {
-        "source": {"type": "string", "description": "Corpus name and version"},
+        "source": {"type": "string", "description": "Corpus name and version or pubmed"},
         "chunk_id": {"type": "string"},
-        "quote": {"type": "string", "description": "Exact passage. Checked character for character against the corpus."}
+        "quote": {"type": "string", "description": "Exact passage. Checked character for character against the corpus or PubMed abstract."},
+        "pmid": {"type": ["string", "null"]},
+        "doi": {"type": ["string", "null"]},
+        "url": {"type": ["string", "null"]},
+        "title": {"type": ["string", "null"]},
+        "authors": {"type": ["string", "null"]},
+        "journal": {"type": ["string", "null"]},
+        "year": {"type": ["string", "null"]},
+        "grounded": {"type": "boolean"}
       }
     },
     "deterministic": {"type": "boolean"},

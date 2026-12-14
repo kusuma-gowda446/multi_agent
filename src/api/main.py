@@ -20,16 +20,23 @@ from pydantic import BaseModel, Field
 from src.common.clock import SequentialIdFactory, SystemClock, UuidFactory
 from src.common.errors import ImplausibleValue, LLMUnavailable
 from src.common.llm import LLMClient
-from src.common.models import PatientContext
+from src.common.models import Concept, Confirmation, Finding, PatientContext, Provenance
 from src.common.settings import load_dotenv
 from src.common.types import ClaimType, State, TrustTier, VerdictResult
 from src.graph.client import CaseGraphStorage, GraphClient
+from src.ingestion.deid import deidentify_clinical_text
 from src.ingestion.extract import extract_findings_from_text
 from src.ingestion.lab_pdf import parse_lab_text_report
 from src.ingestion.vitals import VitalsForm, findings_from_vitals
 from src.orchestrator.engine import Deps, Run, step
 from src.reasoning.corpus import GuidelineCorpus
+from src.reasoning.disease_profile import (
+    disease_satisfaction_summary,
+    independent_disease_evidence,
+    overlay_patient_report,
+)
 from src.reasoning.kb import KB
+from src.reasoning.pubmed import PubMedClient
 from src.verifiers.citation_judge import CitationEntailmentJudge
 from src.verifiers.contradiction_detector import NarrativeContradictionDetector
 from src.verifiers.kb_link_checker import KBLinkChecker
@@ -46,9 +53,13 @@ app = FastAPI(title="MedAgents Clinician API", version="0.2.0")
 _STORAGES: dict[str, CaseGraphStorage] = {}
 _RUNS: dict[str, Run] = {}
 _DECISIONS: dict[str, dict[str, Any]] = {}
+_PII_CHECKS: dict[str, dict[str, Any]] = {}
 _KB: KB | None = None
+_PUBMED: PubMedClient | None = None
 _LLM: LLMClient | None = None
 _LLM_STATUS: dict[str, Any] = {"mode": "off", "warnings": [], "error": None}
+_INDEP_CACHE: dict[tuple[str, str], Any] = {}
+_OVERLAY_CACHE: dict[tuple[str, tuple[Any, ...], str, str], Any] = {}
 _CLOCK = SystemClock()
 _IDS = UuidFactory()
 # Per-encounter sequential ids: the same case yields the same finding and claim ids, so the
@@ -67,23 +78,38 @@ def get_kb() -> KB:
     return _KB
 
 
+def get_pubmed() -> PubMedClient:
+    """PubMed grounder backed by local verified cache and NCBI E-utilities."""
+    global _PUBMED
+    if _PUBMED is None:
+        _PUBMED = PubMedClient(cache_path=ROOT / "corpus" / "pubmed_cache.json")
+    return _PUBMED
+
+
 def get_llm() -> LLMClient | None:
-    """LLM client from environment (MEDAGENTS_LLM_MODE), built once. None = KB-only."""
+    """LLM client from environment / .env (re-checked if not yet configured)."""
     global _LLM
-    if _LLM is None and _LLM_STATUS["mode"] == "off" and _LLM_STATUS["error"] is None:
+    if _LLM is None:
+        load_dotenv(ROOT / ".env")
         try:
-            _LLM = LLMClient.from_env(clock=_CLOCK)
-            if _LLM is not None:
+            client = LLMClient.from_env(clock=_CLOCK)
+            if client is not None:
+                _LLM = client
                 _LLM.prompts_dir = ROOT / "prompts"
                 _LLM_STATUS["mode"] = "replay" if _LLM.replay_mode else "live"
                 _LLM_STATUS["warnings"] = _LLM.check_configuration()
                 _LLM_STATUS["models"] = {r: c.model for r, c in _LLM.backends.items()}
+                _LLM_STATUS["error"] = None
+            else:
+                _LLM_STATUS["mode"] = "off"
+                _LLM_STATUS["warnings"] = []
+                _LLM_STATUS["error"] = None
         except LLMUnavailable as err:
             _LLM_STATUS["error"] = str(err)
     return _LLM
 
 
-def _deps(encounter_id: str) -> Deps:
+def _deps(encounter_id: str, max_rounds: int = 2) -> Deps:
     storage = _STORAGES[encounter_id]
     llm = get_llm()
     verifiers: list[Any] = [
@@ -92,11 +118,11 @@ def _deps(encounter_id: str) -> Deps:
         MedicationChecker(),
         TimelineChecker(),
         MNMChecker(),
-        NarrativeContradictionDetector(),
+        NarrativeContradictionDetector(llm=llm),
     ]
     if llm is not None:
         corpus = GuidelineCorpus.load(str(ROOT / "corpus" / "fever_guidelines.yaml"))
-        verifiers.append(CitationEntailmentJudge(corpus=corpus, llm=llm))
+        verifiers.append(CitationEntailmentJudge(corpus=corpus, llm=llm, pubmed=get_pubmed()))
     return Deps(
         graph_factory=lambda role: GraphClient(
             role, "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id)
@@ -106,15 +132,20 @@ def _deps(encounter_id: str) -> Deps:
         clock=_CLOCK,
         id_factory=_ids(encounter_id),
         llm=llm,
-        max_rounds=2,
+        pubmed=get_pubmed(),
+        profile_fn=lambda disease_name, view, use_llm=True: _annotated_profile_for(
+            encounter_id, disease_name, view, use_llm=use_llm
+        ),
+        max_rounds=max_rounds,
         calibration_map=None,  # no tuning set yet: show uncalibrated (docs/07 B5)
     )
 
 
-def _advance(encounter_id: str, max_steps: int = 80) -> Run:
+def _advance(encounter_id: str, max_steps: int = 80, max_rounds: int | None = None) -> Run:
     """Run the state machine until it pauses at a checkpoint or closes."""
     run = _RUNS[encounter_id]
-    deps = _deps(encounter_id)
+    eff_rounds = max_rounds if max_rounds is not None else max(2, run.round)
+    deps = _deps(encounter_id, max_rounds=eff_rounds)
     for _ in range(max_steps):
         if run.state == State.CLOSED:
             break
@@ -127,6 +158,39 @@ def _advance(encounter_id: str, max_steps: int = 80) -> Run:
     return run
 
 
+def _recompute_encounter(encounter_id: str, *, new_round: bool = False) -> Run:
+    """Re-run the reasoning graph dynamically after an update, edit, or rejection."""
+    run = _RUNS[encounter_id]
+    if new_round:
+        run.round += 1
+        run.paused_reason = None
+    else:
+        run.paused_reason = "checkpoint_1_cleared"
+    run.top_history = []
+    run.state = State.EXTRACT
+    return _advance(encounter_id, max_rounds=max(2, run.round))
+
+
+def _recompute_lab_interpretation(finding, ctx: PatientContext) -> None:
+    """Refresh lab interpretation against KB reference ranges after a numeric edit."""
+    if finding.kind != "lab" or not isinstance(finding.value, int | float):
+        return
+    lr = get_kb().lab_range(finding.code.code, ctx.age, ctx.sex)
+    if lr is None:
+        return
+    val = float(finding.value)
+    if lr.critical_low is not None and val <= lr.critical_low:
+        finding.interpretation = "critical_low"
+    elif lr.critical_high is not None and val >= lr.critical_high:
+        finding.interpretation = "critical_high"
+    elif val < lr.low:
+        finding.interpretation = "low"
+    elif val > lr.high:
+        finding.interpretation = "high"
+    else:
+        finding.interpretation = "normal"
+
+
 # ---------------------------------------------------------------------- models
 
 
@@ -136,6 +200,35 @@ class EncounterCreate(BaseModel):
     lab_text: str = ""
     vitals: VitalsForm = Field(default_factory=VitalsForm)
     synthetic_data_confirmed: bool = False
+
+
+class EncounterUpdate(BaseModel):
+    clinical_note: str = ""
+    lab_text: str = ""
+    vitals: VitalsForm = Field(default_factory=VitalsForm)
+    illness_day: int | None = None
+    season: str | None = None
+    setting: str | None = None
+
+
+class FindingActionBody(BaseModel):
+    action: Literal["confirm", "edit", "reject"]
+    edited_value: float | str | None = None
+    edited_assertion: (
+        Literal["present", "absent", "possible", "historical", "family", "unknown"] | None
+    ) = None
+    clinician_id: str = "clinician-opd-01"
+
+
+class QuestionAnswerBody(BaseModel):
+    finding_code: str
+    finding_name: str
+    answer: Literal["yes", "no", "unknown"]
+    clinician_id: str = "clinician-opd-01"
+
+
+class QuestionAnswerBatchBody(BaseModel):
+    answers: list[QuestionAnswerBody] = Field(default_factory=list)
 
 
 class ClinicianScreenPayload(BaseModel):
@@ -150,6 +243,7 @@ class ClinicianScreenPayload(BaseModel):
     next_steps: list[dict[str, Any]]
     questions: list[dict[str, Any]] = Field(default_factory=list)
     findings: list[dict[str, Any]] = Field(default_factory=list)
+    citations: list[dict[str, Any]] = Field(default_factory=list)
     data_warnings: list[str]
     system: dict[str, Any] = Field(default_factory=dict)
     decision: dict[str, Any] | None = None
@@ -174,6 +268,10 @@ class Checkpoint1ScreenPayload(BaseModel):
     items_to_confirm: list[Checkpoint1Item]
     has_critical_values: bool
     critical_summary: list[str]
+    pii_clean: bool = True
+    pii_detected_count: int = 0
+    pii_entity_counts: dict[str, int] = Field(default_factory=dict)
+    pii_summary: str = "No personal details (PII) detected."
 
 
 class Checkpoint1Decision(BaseModel):
@@ -187,6 +285,8 @@ class Checkpoint1Decision(BaseModel):
 class Checkpoint1Submission(BaseModel):
     encounter_id: str
     decisions: list[Checkpoint1Decision]
+    no_personal_details_confirmed: bool = True
+    required_details_confirmed: bool = True
 
 
 class RuleOut(BaseModel):
@@ -221,12 +321,51 @@ def root() -> RedirectResponse:
 @app.get("/api/health")
 def health():
     get_llm()
+    pm = get_pubmed()
     return {
         "status": "ok",
         "version": app.version,
         "kb_version": get_kb().version,
         "llm": _LLM_STATUS,
+        "pubmed": {
+            "online": pm.online,
+            "cached_articles": len(pm.cached_articles()),
+        },
         "calibration": "none (uncalibrated: no tuning set)",
+    }
+
+
+@app.get("/api/pubmed/search")
+def pubmed_search(disease: str, finding: str | None = None, limit: int = 5):
+    """Search PubMed (local verified cache + live NCBI E-utilities) for truth-grounded citations."""
+    pm = get_pubmed()
+    capped = max(1, min(limit, 10))
+    articles = (
+        pm.search_for_claim(disease, finding, max_results=capped)
+        if finding
+        else pm.search(disease, max_results=capped)
+    )
+    kws = [k for k in (disease, finding) if k]
+    return {
+        "disease": disease,
+        "finding": finding,
+        "online": pm.online,
+        "articles": [
+            {
+                "pmid": a.pmid,
+                "title": a.title,
+                "authors": a.authors,
+                "journal": a.journal,
+                "year": a.year,
+                "doi": a.doi,
+                "url": a.url,
+                "citation": a.citation_short,
+                "abstract": a.abstract,
+                "quote": pm.best_grounded_sentence(a, kws),
+                "grounded": bool(a.abstract or a.title),
+            }
+            for a in articles
+        ],
     }
 
 
@@ -256,9 +395,43 @@ def demo_cases():
     ]
 
 
+def _scan_and_deidentify(
+    encounter_id: str, clinical_note: str, lab_text: str
+) -> tuple[str, str, dict[str, Any]]:
+    """Scrub personal identifiers (PII) before any LLM/extraction call and record check status."""
+    note_res = deidentify_clinical_text(clinical_note) if clinical_note else None
+    lab_res = deidentify_clinical_text(lab_text) if lab_text else None
+    counts: dict[str, int] = {}
+    for res in (note_res, lab_res):
+        if res is None:
+            continue
+        for k, v in res.entity_counts.items():
+            counts[k] = counts.get(k, 0) + v
+    total = sum(counts.values())
+    if total == 0:
+        summary = "No personal details (PII) detected."
+    else:
+        parts = ", ".join(f"{k}: {v}" for k, v in sorted(counts.items()))
+        summary = f"Removed {total} personal detail(s) automatically before analysis ({parts})."
+    info = {
+        "clean": total == 0,
+        "detected_count": total,
+        "entity_counts": counts,
+        "summary": summary,
+        "no_personal_details_confirmed": False,
+        "required_details_confirmed": False,
+    }
+    _PII_CHECKS[encounter_id] = info
+    return (
+        note_res.clean_text if note_res is not None else clinical_note,
+        lab_res.clean_text if lab_res is not None else lab_text,
+        info,
+    )
+
+
 @app.post("/api/encounters")
 def create_encounter(body: EncounterCreate):
-    """Intake: ingest note, lab report and vitals, then run until checkpoint 1."""
+    """Intake: scrub PII, ingest note, lab report and vitals, then run until checkpoint 1."""
     llm = get_llm()
     if llm is not None and _LLM_STATUS["warnings"] and not body.synthetic_data_confirmed:
         if any("External" in w for w in _LLM_STATUS["warnings"]):
@@ -272,10 +445,13 @@ def create_encounter(body: EncounterCreate):
     _STORAGES[encounter_id] = storage
     ingest = GraphClient("ingestion", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id))
     rejected: list[dict[str, Any]] = []
+    clean_note, clean_lab, pii_info = _scan_and_deidentify(
+        encounter_id, body.clinical_note, body.lab_text
+    )
 
-    if body.clinical_note.strip():
+    if clean_note.strip():
         res = extract_findings_from_text(
-            document_text=body.clinical_note,
+            document_text=clean_note,
             document_id=f"note-{encounter_id}",
             encounter_id=encounter_id,
             source_type="clinical_note",
@@ -285,9 +461,9 @@ def create_encounter(body: EncounterCreate):
         for f in res.findings:
             ingest.add_finding(f)
         rejected += res.rejected_facts
-    if body.lab_text.strip():
+    if clean_lab.strip():
         lab = parse_lab_text_report(
-            report_text=body.lab_text,
+            report_text=clean_lab,
             document_id=f"lab-{encounter_id}",
             encounter_id=encounter_id,
             id_factory=_ids(encounter_id),
@@ -309,6 +485,7 @@ def create_encounter(body: EncounterCreate):
         "encounter_id": encounter_id,
         "state": run.state,
         "findings": len(storage.findings),
+        "pii_check": pii_info,
         "rejected": [
             {"reason": r.get("reason"), "item": str(r.get("item"))[:200]} for r in rejected
         ],
@@ -352,11 +529,24 @@ def get_checkpoint1_screen(encounter_id: str):
                     confirmation_status=f.confirmation.status,
                 )
             )
+    pii = _PII_CHECKS.get(
+        encounter_id,
+        {
+            "clean": True,
+            "detected_count": 0,
+            "entity_counts": {},
+            "summary": "No personal details (PII) detected.",
+        },
+    )
     return Checkpoint1ScreenPayload(
         encounter_id=encounter_id,
         items_to_confirm=items,
         has_critical_values=len(critical_summary) > 0,
         critical_summary=critical_summary,
+        pii_clean=pii["clean"],
+        pii_detected_count=pii["detected_count"],
+        pii_entity_counts=pii["entity_counts"],
+        pii_summary=pii["summary"],
     )
 
 
@@ -366,6 +556,14 @@ def submit_checkpoint1_decisions(encounter_id: str, submission: Checkpoint1Submi
     storage = _STORAGES.get(encounter_id)
     if not storage:
         raise HTTPException(status_code=404, detail="Encounter not found")
+    if not submission.no_personal_details_confirmed or not submission.required_details_confirmed:
+        raise HTTPException(
+            status_code=400,
+            detail="Checkpoint 1 requires confirming no personal details remain and required details are correct.",
+        )
+    if encounter_id in _PII_CHECKS:
+        _PII_CHECKS[encounter_id]["no_personal_details_confirmed"] = True
+        _PII_CHECKS[encounter_id]["required_details_confirmed"] = True
     client = GraphClient("checkpoint_1", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id))
 
     confirmed_count = 0
@@ -381,14 +579,16 @@ def submit_checkpoint1_decisions(encounter_id: str, submission: Checkpoint1Submi
             edited = f.model_copy(deep=True)
             if dec.edited_value is not None:
                 edited.value = dec.edited_value
+                _recompute_lab_interpretation(edited, storage.context)
             if dec.edited_assertion is not None:
                 edited.assertion = dec.edited_assertion  # type: ignore[assignment]
             edited.confirmation.original_value = f.value
             client.confirm_finding(dec.finding_id, by=dec.clinician_id, edited=edited)
+            client.invalidate_finding_derivations(dec.finding_id)
             confirmed_count += 1
         elif dec.action == "reject":
-            f.confirmation.status = "rejected"
-            f.confirmation.by = dec.clinician_id
+            client.reject_finding(dec.finding_id, by=dec.clinician_id)
+            client.invalidate_finding_derivations(dec.finding_id)
             rejected_count += 1
 
     run = _RUNS.get(encounter_id)
@@ -397,26 +597,304 @@ def submit_checkpoint1_decisions(encounter_id: str, submission: Checkpoint1Submi
         run.paused_reason = "checkpoint_1_cleared"
         if run.state == State.CONFIRM:
             state = _advance(encounter_id).state
+        else:
+            state = _recompute_encounter(encounter_id, new_round=False).state
 
     return {
         "status": "checkpoint_1_cleared",
         "confirmed_count": confirmed_count,
         "rejected_count": rejected_count,
         "state": state,
+        "graph_version": storage.version,
+    }
+
+
+@app.post("/api/encounters/{encounter_id}/update")
+def update_encounter(encounter_id: str, body: EncounterUpdate):
+    """Add new note/lab/vitals/context to an encounter and advance the Case Graph dynamically."""
+    storage = _STORAGES.get(encounter_id)
+    run = _RUNS.get(encounter_id)
+    if not storage or not run:
+        raise HTTPException(status_code=404, detail="Encounter not found")
+
+    llm = get_llm()
+    ingest = GraphClient("ingestion", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id))
+    rejected: list[dict[str, Any]] = []
+    added_count = 0
+
+    ctx_updates = {
+        "illness_day": body.illness_day,
+        "season": body.season,
+        "setting": body.setting,
+    }
+    if any(v is not None for v in ctx_updates.values()):
+        ingest.update_context(**ctx_updates)
+
+    clean_note, clean_lab, _pii = _scan_and_deidentify(
+        encounter_id, body.clinical_note, body.lab_text
+    )
+
+    if clean_note.strip():
+        res = extract_findings_from_text(
+            document_text=clean_note,
+            document_id=f"note-{encounter_id}-r{run.round + 1}",
+            encounter_id=encounter_id,
+            source_type="clinical_note",
+            llm=llm,
+            id_factory=_ids(encounter_id),
+        )
+        for f in res.findings:
+            ingest.add_finding(f)
+            added_count += 1
+        rejected += res.rejected_facts
+
+    if clean_lab.strip():
+        lab = parse_lab_text_report(
+            report_text=clean_lab,
+            document_id=f"lab-{encounter_id}-r{run.round + 1}",
+            encounter_id=encounter_id,
+            id_factory=_ids(encounter_id),
+        )
+        for f in lab.findings:
+            ingest.add_finding(f)
+            added_count += 1
+        rejected += [{"item": r["row"], "reason": r["reason"]} for r in lab.rejected_rows]
+
+    try:
+        for f in findings_from_vitals(
+            body.vitals, encounter_id, f"vitals-{encounter_id}-r{run.round + 1}", _ids(encounter_id)
+        ):
+            ingest.add_finding(f)
+            added_count += 1
+    except ImplausibleValue as err:
+        raise HTTPException(status_code=422, detail=str(err)) from err
+
+    run = _recompute_encounter(encounter_id, new_round=True)
+    return {
+        "encounter_id": encounter_id,
+        "state": run.state,
+        "round": run.round,
+        "graph_version": storage.version,
+        "added_findings": added_count,
+        "total_findings": len(storage.findings),
+        "rejected": [
+            {"reason": r.get("reason"), "item": str(r.get("item"))[:200]} for r in rejected
+        ],
+    }
+
+
+@app.post("/api/encounters/{encounter_id}/findings/{finding_id}/action")
+def finding_action(encounter_id: str, finding_id: str, body: FindingActionBody):
+    """Confirm, edit, or reject any finding and recompute the Case Graph dynamically."""
+    storage = _STORAGES.get(encounter_id)
+    run = _RUNS.get(encounter_id)
+    if not storage or not run or finding_id not in storage.findings:
+        raise HTTPException(status_code=404, detail="Encounter or finding not found")
+
+    client = GraphClient("clinician", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id))
+    f = storage.findings[finding_id]
+
+    if body.action == "confirm":
+        client.confirm_finding(finding_id, by=body.clinician_id)
+    elif body.action == "edit":
+        edited = f.model_copy(deep=True)
+        if body.edited_value is not None:
+            edited.value = body.edited_value
+            _recompute_lab_interpretation(edited, storage.context)
+        if body.edited_assertion is not None:
+            edited.assertion = body.edited_assertion
+        edited.confirmation.original_value = f.value
+        client.confirm_finding(finding_id, by=body.clinician_id, edited=edited)
+        client.invalidate_finding_derivations(finding_id)
+    elif body.action == "reject":
+        client.reject_finding(finding_id, by=body.clinician_id)
+        client.invalidate_finding_derivations(finding_id)
+
+    run = _recompute_encounter(encounter_id, new_round=False)
+    return {
+        "encounter_id": encounter_id,
+        "finding_id": finding_id,
+        "status": storage.findings[finding_id].confirmation.status,
+        "state": run.state,
+        "round": run.round,
+        "graph_version": storage.version,
+    }
+
+
+def _record_question_answer(
+    encounter_id: str,
+    storage: CaseGraphStorage,
+    run: Run,
+    body: QuestionAnswerBody,
+) -> str:
+    """Apply one Yes/No/Unknown answer to CaseGraphStorage without recomputing yet."""
+    assertion_map: dict[str, Literal["present", "absent", "unknown"]] = {
+        "yes": "present",
+        "no": "absent",
+        "unknown": "unknown",
+    }
+    assertion = assertion_map[body.answer]
+    client = GraphClient("clinician", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id))
+
+    existing = next(
+        (
+            f
+            for f in storage.findings.values()
+            if f.code.display.lower() == body.finding_name.strip().lower()
+            and f.confirmation.status != "rejected"
+        ),
+        None,
+    )
+    if existing is not None:
+        edited = existing.model_copy(deep=True)
+        edited.assertion = assertion
+        client.confirm_finding(existing.id, by=body.clinician_id, edited=edited)
+        client.invalidate_finding_derivations(existing.id)
+        return existing.id
+
+    ingest = GraphClient("ingestion", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id))
+    system = "SNOMED-CT" if body.finding_code.isdigit() else "LOCAL"
+    new_f = Finding(
+        id=_ids(encounter_id).new_id("f"),
+        encounter_id=encounter_id,
+        kind="symptom",
+        code=Concept(system=system, code=body.finding_code, display=body.finding_name.strip()),
+        assertion=assertion,
+        trust_tier=TrustTier.T1,
+        provenance=Provenance(
+            source_id=f"qa-{encounter_id}-r{run.round + 1}",
+            source_type="transcript",
+            quote=f"Patient answered {body.answer} to {body.finding_name}",
+            extractor="agent4@qa",
+            method="field_mapping",
+        ),
+        confirmation=Confirmation(
+            status="confirmed",
+            by=body.clinician_id,
+            at=_CLOCK.iso_now(),
+        ),
+    )
+    ingest.add_finding(new_f)
+    return new_f.id
+
+
+@app.post("/api/encounters/{encounter_id}/questions/answer")
+def answer_question(encounter_id: str, body: QuestionAnswerBody):
+    """Record one Agent 4 Yes/No patient answer into Case Graph and recompute dynamically."""
+    storage = _STORAGES.get(encounter_id)
+    run = _RUNS.get(encounter_id)
+    if not storage or not run:
+        raise HTTPException(status_code=404, detail="Encounter not found")
+
+    target_fid = _record_question_answer(encounter_id, storage, run, body)
+    run = _recompute_encounter(encounter_id, new_round=True)
+    return {
+        "encounter_id": encounter_id,
+        "finding_id": target_fid,
+        "finding_name": body.finding_name,
+        "answer": body.answer,
+        "state": run.state,
+        "round": run.round,
+        "graph_version": storage.version,
+    }
+
+
+@app.post("/api/encounters/{encounter_id}/questions/answer-batch")
+def answer_questions_batch(encounter_id: str, body: QuestionAnswerBatchBody):
+    """Record multiple Agent 4 Yes/No patient answers into Case Graph and recompute once."""
+    storage = _STORAGES.get(encounter_id)
+    run = _RUNS.get(encounter_id)
+    if not storage or not run:
+        raise HTTPException(status_code=404, detail="Encounter not found")
+    if not body.answers:
+        raise HTTPException(status_code=400, detail="At least one answer is required")
+
+    finding_ids = [
+        _record_question_answer(encounter_id, storage, run, item) for item in body.answers
+    ]
+    run = _recompute_encounter(encounter_id, new_round=True)
+    return {
+        "encounter_id": encounter_id,
+        "answered_count": len(finding_ids),
+        "finding_ids": finding_ids,
+        "state": run.state,
+        "round": run.round,
+        "graph_version": storage.version,
     }
 
 
 @app.post("/api/encounters/{encounter_id}/hypotheses/{hypothesis_id}/rule-out")
 def rule_out(encounter_id: str, hypothesis_id: str, body: RuleOut):
-    """Clinician rules out a hypothesis with a reason (docs/07 A5)."""
+    """Clinician rules out a hypothesis with a reason and replans dynamically (docs/07 A5)."""
     storage = _STORAGES.get(encounter_id)
-    if not storage or hypothesis_id not in storage.hypotheses:
+    run = _RUNS.get(encounter_id)
+    if not storage or not run or hypothesis_id not in storage.hypotheses:
         raise HTTPException(status_code=404, detail="Encounter or hypothesis not found")
     client = GraphClient("clinician", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id))
     h = client.set_hypothesis_status(
         hypothesis_id, "ruled_out", f"{body.clinician_id}: {body.reason}"
     )
-    return {"hypothesis_id": h.id, "status": h.status, "ruled_out_by": h.ruled_out_by}
+    run.state = State.PLAN
+    run.paused_reason = None
+    run = _advance(encounter_id)
+    return {
+        "hypothesis_id": h.id,
+        "status": h.status,
+        "ruled_out_by": h.ruled_out_by,
+        "graph_version": storage.version,
+    }
+
+
+@app.get("/api/encounters/{encounter_id}/graph")
+def get_case_graph(encounter_id: str, event_limit: int = 30):
+    """Return live Case Graph nodes, edges, version, and recent event log."""
+    storage = _STORAGES.get(encounter_id)
+    run = _RUNS.get(encounter_id)
+    if not storage or not run:
+        raise HTTPException(status_code=404, detail="Encounter not found")
+    view = GraphClient(
+        "orchestrator", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id)
+    ).view()
+    finding_names = {f.id: f.code.display for f in view.findings}
+    hyp_names = {h.id: h.name for h in view.hypotheses}
+    return {
+        "encounter_id": encounter_id,
+        "version": view.version,
+        "round": run.round,
+        "state": run.state,
+        "networkx": view.graph_summary(),
+        "counts": {
+            "findings": len(view.findings),
+            "confirmed_findings": len(view.confirmed_findings()),
+            "hypotheses": len(view.hypotheses),
+            "claims": len(view.claims),
+            "verdicts": len(view.verdicts),
+            "edges": len(view.edges),
+            "events": len(storage.events),
+        },
+        "edges": [
+            {
+                "edge_id": e.edge_id,
+                "type": e.edge_type,
+                "src": e.src,
+                "src_label": finding_names.get(e.src, e.src),
+                "dst": e.dst,
+                "dst_label": hyp_names.get(e.dst, e.dst),
+                "data": e.data,
+            }
+            for e in view.edges
+        ],
+        "recent_events": [
+            {
+                "event_id": ev.event_id,
+                "at": ev.at,
+                "actor": ev.actor,
+                "type": ev.type,
+                "target": ev.target,
+            }
+            for ev in storage.events[-event_limit:]
+        ],
+    }
 
 
 @app.post("/api/encounters/{encounter_id}/decision")
@@ -429,6 +907,55 @@ def checkpoint2_decision(encounter_id: str, body: Checkpoint2Decision):
     run.paused_reason = "checkpoint_2_cleared"
     run = _advance(encounter_id)
     return {"state": run.state, "decision": _DECISIONS[encounter_id]}
+
+
+@app.get("/api/encounters/{encounter_id}/disease-evidence")
+def get_disease_evidence(encounter_id: str, disease: str):
+    """Return independent PubMed evidence for `disease`, then mark patient-reported matches."""
+    storage = _STORAGES.get(encounter_id)
+    if not storage:
+        raise HTTPException(status_code=404, detail="Encounter not found")
+    view = GraphClient(
+        "orchestrator", "0.2.0", encounter_id, storage, _CLOCK, _ids(encounter_id)
+    ).view()
+    annotated = _annotated_profile_for(encounter_id, disease, view)
+    return annotated.model_dump()
+
+
+def _findings_fingerprint(findings: list[Any]) -> tuple[Any, ...]:
+    return tuple(
+        sorted(
+            (f.id, f.assertion, f.value, f.trust_tier.value, f.confirmation.status)
+            for f in findings
+        )
+    )
+
+
+def _annotated_profile_for(
+    encounter_id: str,
+    disease_name: str,
+    view: Any,
+    *,
+    use_llm: bool = True,
+):
+    """Fetch cached Stage 1 independent disease profile and Stage 2 patient-report overlay."""
+    kb = get_kb()
+    pm = get_pubmed()
+    llm = get_llm() if use_llm else None
+    llm_tag = llm.proposer_model if llm is not None else "none"
+
+    indep_key = (disease_name.lower(), llm_tag)
+    indep = _INDEP_CACHE.get(indep_key)
+    if indep is None:
+        indep = independent_disease_evidence(disease_name, kb, pm, llm=llm)
+        _INDEP_CACHE[indep_key] = indep
+
+    ov_key = (encounter_id, _findings_fingerprint(view.findings), disease_name.lower(), llm_tag)
+    annotated = _OVERLAY_CACHE.get(ov_key)
+    if annotated is None:
+        annotated = overlay_patient_report(indep, view.findings, kb, llm=llm)
+        _OVERLAY_CACHE[ov_key] = annotated
+    return annotated
 
 
 @app.get("/api/encounters/{encounter_id}/events")
@@ -501,17 +1028,73 @@ def get_clinician_screen(encounter_id: str):
             }
         )
 
+    finding_index = {f.id: f for f in view.findings}
+    hyp_index = {h.id: h for h in view.hypotheses}
+
+    def _citation_from_verdict(c, v) -> dict[str, Any] | None:
+        if v is None or v.citation is None:
+            return None
+        if v.result not in (VerdictResult.SUPPORT, VerdictResult.REFUTE):
+            return None
+        cit = v.citation
+        finding_obj = finding_index.get(c.finding_id) if c.finding_id else None
+        hyp_obj = hyp_index.get(c.hypothesis_id) if c.hypothesis_id else None
+        short_label = " ".join(p for p in (cit.authors, cit.journal, cit.year) if p) or (
+            f"PMID {cit.pmid}" if cit.pmid else cit.chunk_id
+        )
+        return {
+            "source": cit.source,
+            "chunk_id": cit.chunk_id,
+            "pmid": cit.pmid,
+            "doi": cit.doi,
+            "pubmed_url": cit.url,
+            "title": cit.title,
+            "citation": short_label,
+            "quote": cit.quote,
+            "grounded": cit.grounded,
+            "verifier": v.verifier,
+            "result": v.result.value,
+            "reason": v.reason,
+            "finding": finding_obj.code.display if finding_obj else c.finding_id,
+            "hypothesis": hyp_obj.name if hyp_obj else c.hypothesis_id,
+        }
+
+    hyp_verdict_citations: dict[str, list[dict[str, Any]]] = {}
+    for c in view.claims:
+        if not c.hypothesis_id:
+            continue
+        v = view.verdict_for(c.claim_id)
+        item = _citation_from_verdict(c, v)
+        if item:
+            hyp_verdict_citations.setdefault(c.hypothesis_id, []).append(item)
+
     def trail(h) -> list[dict[str, Any]]:
         out = []
         for lr in h.lr_trail:
             entry = lr_index.get(lr.kb_entry)
             v = verdict_index.get(lr.verdict_id)
+            src = entry.source if entry else None
+            vcit = v.citation if v else None
+            pmid = (vcit.pmid if vcit and vcit.pmid else None) or (src.pmid if src else None)
+            doi = (vcit.doi if vcit and vcit.doi else None) or (src.doi if src else None)
+            pubmed_url = (vcit.url if vcit and vcit.url else None) or (
+                src.pubmed_url if src else None
+            )
+            title = (vcit.title if vcit and vcit.title else None) or (src.title if src else None)
+            quote = (vcit.quote if vcit else None) or (src.abstract_quote if src else None)
+            grounded = bool((vcit and vcit.grounded) or (pmid and quote))
             out.append(
                 {
                     "evidence": lr.finding_or_group,
                     "lr": lr.lr,
                     "kb_entry": lr.kb_entry,
-                    "citation": entry.source.citation if entry else None,
+                    "citation": src.citation if src else None,
+                    "pmid": pmid,
+                    "doi": doi,
+                    "pubmed_url": pubmed_url,
+                    "title": title,
+                    "quote": quote,
+                    "grounded": grounded,
                     "quality": entry.quality if entry else None,
                     "verifier": v.verifier if v else None,
                     "verdict_reason": v.reason if v else None,
@@ -519,33 +1102,171 @@ def get_clinician_screen(encounter_id: str):
             )
         return out
 
+    def extra_citations_for(h, trail_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        seen = {(t.get("pmid") or t.get("citation"), t.get("quote")) for t in trail_items}
+        extras: list[dict[str, Any]] = []
+        for item in hyp_verdict_citations.get(h.id, []):
+            key = (item.get("pmid") or item.get("chunk_id"), item.get("quote"))
+            if key not in seen:
+                seen.add(key)
+                extras.append(item)
+        return extras
+
     scored = [h for h in view.hypotheses if h.p_calibrated is not None]
     scored.sort(key=lambda h: h.p_calibrated or 0.0, reverse=True)
-    differential = [
-        {
-            "id": h.id,
-            "name": h.name,
-            "band": h.band.value,
-            "prior": h.prior,
-            "p_raw": h.p_raw,
-            "p_calibrated": h.p_calibrated,
-            "must_not_miss": h.must_not_miss,
-            "status": h.status,
-            "origin": h.origin,
-            "lr_trail": trail(h),
-        }
-        for h in scored[:10]
-    ]
-    unscored = [
-        {
-            "id": h.id,
-            "name": h.name,
-            "origin": h.origin,
-            "rationale": h.rationale or "No KB prior: cannot be scored",
-        }
-        for h in view.hypotheses
-        if h.p_calibrated is None and not h.must_not_miss
-    ]
+    differential = []
+    for idx, h in enumerate(scored[:10]):
+        tr = trail(h)
+        # Use LLM extraction/overlay for top leading predictions (cached per findings fingerprint)
+        annotated = _annotated_profile_for(encounter_id, h.name, view, use_llm=(idx < 2))
+        differential.append(
+            {
+                "id": h.id,
+                "name": h.name,
+                "band": h.band.value,
+                "prior": h.prior,
+                "p_raw": h.p_raw,
+                "p_calibrated": h.p_calibrated,
+                "must_not_miss": h.must_not_miss,
+                "status": h.status,
+                "origin": h.origin,
+                "lr_trail": tr,
+                "citations": extra_citations_for(h, tr),
+                "independent_evidence": annotated.model_dump(),
+                "evidence_summary": disease_satisfaction_summary(annotated, kb),
+            }
+        )
+
+    unscored = []
+    for h in view.hypotheses:
+        if h.p_calibrated is None and not h.must_not_miss:
+            cits = list(hyp_verdict_citations.get(h.id, []))
+            annotated_u = _annotated_profile_for(encounter_id, h.name, view, use_llm=False)
+            if not cits:
+                for src in annotated_u.sources[:1]:
+                    if src.get("quote"):
+                        cits.append(
+                            {
+                                "source": "pubmed",
+                                "chunk_id": f"pmid-{src['pmid']}",
+                                "pmid": src["pmid"],
+                                "doi": src.get("doi"),
+                                "pubmed_url": src.get("pubmed_url"),
+                                "title": src.get("title"),
+                                "citation": src.get("citation"),
+                                "quote": src.get("quote"),
+                                "grounded": bool(src.get("grounded")),
+                                "verifier": "pubmed-disease-profile",
+                                "result": "REFERENCE",
+                                "reason": f"Independent PubMed literature profile for {h.name}",
+                                "finding": None,
+                                "hypothesis": h.name,
+                            }
+                        )
+            unscored.append(
+                {
+                    "id": h.id,
+                    "name": h.name,
+                    "origin": h.origin,
+                    "rationale": h.rationale or "No KB prior: cannot be scored",
+                    "citations": cits,
+                    "independent_evidence": annotated_u.model_dump(),
+                    "evidence_summary": disease_satisfaction_summary(annotated_u, kb),
+                }
+            )
+
+    # Aggregate unique truth-grounded citations across differential & unscored hypotheses
+    agg: dict[tuple[str | None, str | None], dict[str, Any]] = {}
+
+    def _add_agg(
+        *,
+        source: str,
+        pmid: str | None,
+        doi: str | None,
+        pubmed_url: str | None,
+        title: str | None,
+        citation_text: str | None,
+        quote: str | None,
+        grounded: bool,
+        verifier: str | None,
+        hyp_name: str,
+        evidence_label: str | None,
+    ) -> None:
+        if not (citation_text or quote or pmid):
+            return
+        key = (pmid or citation_text, quote)
+        if key not in agg:
+            agg[key] = {
+                "source": source,
+                "pmid": pmid,
+                "doi": doi,
+                "pubmed_url": pubmed_url,
+                "title": title,
+                "citation": citation_text or (f"PMID {pmid}" if pmid else "Guideline"),
+                "quote": quote,
+                "grounded": grounded,
+                "verifiers": [],
+                "hypotheses": [],
+                "links": [],
+            }
+        rec = agg[key]
+        if verifier and verifier not in rec["verifiers"]:
+            rec["verifiers"].append(verifier)
+        if hyp_name not in rec["hypotheses"]:
+            rec["hypotheses"].append(hyp_name)
+        if evidence_label:
+            link_str = f"{hyp_name}: {evidence_label}"
+            if link_str not in rec["links"]:
+                rec["links"].append(link_str)
+
+    for h in differential:
+        for t in h["lr_trail"]:
+            _add_agg(
+                source="pubmed" if t.get("pmid") else "kb",
+                pmid=t.get("pmid"),
+                doi=t.get("doi"),
+                pubmed_url=t.get("pubmed_url"),
+                title=t.get("title"),
+                citation_text=t.get("citation"),
+                quote=t.get("quote"),
+                grounded=bool(t.get("grounded")),
+                verifier=t.get("verifier"),
+                hyp_name=h["name"],
+                evidence_label=f"{t.get('evidence')} (LR x{t.get('lr')})",
+            )
+        for c in h["citations"]:
+            _add_agg(
+                source=c.get("source") or "guideline",
+                pmid=c.get("pmid"),
+                doi=c.get("doi"),
+                pubmed_url=c.get("pubmed_url"),
+                title=c.get("title"),
+                citation_text=c.get("citation"),
+                quote=c.get("quote"),
+                grounded=bool(c.get("grounded")),
+                verifier=c.get("verifier"),
+                hyp_name=h["name"],
+                evidence_label=f"{c.get('finding') or 'Claim'} ({c.get('result')})",
+            )
+    for u in unscored:
+        for c in u["citations"]:
+            _add_agg(
+                source=c.get("source") or "pubmed",
+                pmid=c.get("pmid"),
+                doi=c.get("doi"),
+                pubmed_url=c.get("pubmed_url"),
+                title=c.get("title"),
+                citation_text=c.get("citation"),
+                quote=c.get("quote"),
+                grounded=bool(c.get("grounded")),
+                verifier=c.get("verifier"),
+                hyp_name=u["name"],
+                evidence_label=c.get("finding") or c.get("result"),
+            )
+    citations_summary = sorted(
+        agg.values(),
+        key=lambda x: (not x["grounded"], x["pmid"] is None, x["citation"] or ""),
+    )
 
     findings = [
         {
@@ -569,7 +1290,9 @@ def get_clinician_screen(encounter_id: str):
 
     warnings = list(run.warnings)
     warnings.append("Probabilities are UNCALIBRATED: no local tuning set exists yet (docs/07 B5)")
-    warnings.append("KB numbers and citations are illustrative placeholders, not clinical values")
+    warnings.append(
+        "KB numeric LRs and priors are illustrative (not calibrated clinical values); citations are PubMed-grounded"
+    )
     if _LLM_STATUS["mode"] == "off":
         warnings.append("LLM off: candidates come from the KB and must-not-miss list only")
     if _LLM_STATUS.get("error"):
@@ -595,12 +1318,21 @@ def get_clinician_screen(encounter_id: str):
         next_steps=[r.model_dump() for r in run.recommendations],
         questions=[q.model_dump() for q in run.question_recommendations],
         findings=findings,
+        citations=citations_summary,
         data_warnings=warnings,
         system={
             "kb_version": kb.version,
             "llm": {k: v for k, v in _LLM_STATUS.items() if k != "warnings"},
             "proposer": run.proposer_status,
+            "agents": {
+                "proposer": run.proposer_status or "active",
+                "devils_advocate": run.devils_advocate_status,
+                "missed_findings": run.missed_findings,
+                "evidence": run.evidence_status or "grounded",
+            },
             "rounds": run.round,
+            "graph_version": view.version,
+            "edges": len(view.edges),
             "events": len(storage.events),
             "verifiers": sorted({v.verifier for v in view.verdicts}),
         },

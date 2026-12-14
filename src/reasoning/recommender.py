@@ -34,7 +34,7 @@ def recommend_tests_with_information_gain(
 ) -> list[TestRecommendation]:
     """Recommend diagnostic tests that maximize entropy reduction and safety rule-out (10 Part A)."""
     w = weights or RecommenderWeights()
-    top_hyps = view.top_hypotheses(k=5)
+    top_hyps = [h for h in view.top_hypotheses(k=8) if h.status != "ruled_out"][:5]
     if not top_hyps:
         return []
 
@@ -49,7 +49,7 @@ def recommend_tests_with_information_gain(
 
     for f in view.findings:
         is_confirmed = f.trust_tier != TrustTier.T6 and (
-            f.confirmation is None or f.confirmation.status != "unconfirmed"
+            f.confirmation is None or f.confirmation.status not in ("pending", "rejected")
         )
         if is_confirmed:
             if "platelet" in f.code.display.lower() and (f.value or 100.0) < 20.0:
@@ -177,6 +177,7 @@ def recommend_tests_with_information_gain(
                 reason=reason,
                 avoided=False,
                 turnaround_hours=t.turnaround_hours,
+                cost_inr=float(t.cost_inr),
             )
         )
 

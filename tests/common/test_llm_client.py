@@ -105,3 +105,53 @@ def test_complete_json_schema_mismatch_raises_error(temp_llm_dirs):
             output_schema=strict_schema,
             max_retries=0,
         )
+
+
+def test_from_env_auto_single_and_dual_api_keys(monkeypatch):
+    for var in (
+        "MEDAGENTS_LLM_MODE",
+        "MEDAGENTS_ALLOW_EXTERNAL_LLM",
+        "MEDAGENTS_PROPOSER_PROVIDER",
+        "MEDAGENTS_JUDGE_PROVIDER",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GROQ_API_KEY",
+        "OPENROUTER_API_KEY",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    # auto with no keys -> None
+    monkeypatch.setenv("MEDAGENTS_LLM_MODE", "auto")
+    assert LLMClient.from_env() is None
+
+    # auto with single Gemini API key + opt-in -> live client for both roles
+    monkeypatch.setenv("MEDAGENTS_ALLOW_EXTERNAL_LLM", "synthetic-data-only")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    c_single = LLMClient.from_env()
+    assert c_single is not None
+    assert not c_single.replay_mode
+    assert c_single.backends["proposer"].family == "gemini"
+    assert c_single.backends["judge"].family == "gemini"
+
+    # adding Anthropic key gives independent Family A (gemini) vs Family B (claude)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-claude-key")
+    c_dual = LLMClient.from_env()
+    assert c_dual is not None
+    assert c_dual.backends["proposer"].family == "gemini"
+    assert c_dual.backends["judge"].family == "claude"
+    assert c_dual.check_configuration() == [
+        "External LLM backend in use for proposer, judge: synthetic data only"
+    ]
+
+    # Groq key alone pairs GPT-OSS proposer with Qwen judge for independent families
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
+    c_groq = LLMClient.from_env()
+    assert c_groq is not None
+    assert c_groq.backends["proposer"].model == "openai/gpt-oss-20b"
+    assert c_groq.backends["proposer"].family == "gpt-oss"
+    assert c_groq.backends["judge"].model == "qwen/qwen3.8-27b"
+    assert c_groq.backends["judge"].family == "qwen"

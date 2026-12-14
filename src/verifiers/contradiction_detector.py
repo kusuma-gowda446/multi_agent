@@ -1,23 +1,45 @@
-"""Narrative Contradiction Detector verifier.
+"""Narrative Contradiction Detector verifier (deterministic rules + LLM judge when configured).
 
 Owner: Hema (Reasoning agents and checks).
 Docs: docs/08-verification.md section 2 & docs/team/hema.md Phase 3 task 3.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
+from src.common.errors import LLMInvalidOutput, LLMUnavailable
+from src.common.llm import LLMClient
 from src.common.models import Claim, Verdict
 from src.common.types import ClaimType, VerdictResult
 from src.graph.models import CaseView
 from src.reasoning.kb import KB
 from src.verifiers.base import BaseVerifier
 
+CONTRADICTION_OUTPUT_SCHEMA: dict[str, Any] = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ContradictionCheckOutput",
+    "type": "object",
+    "required": ["contradicts", "conflicting_finding_id", "reason"],
+    "additionalProperties": False,
+    "properties": {
+        "contradicts": {"type": "boolean"},
+        "conflicting_finding_id": {"type": ["string", "null"]},
+        "reason": {"type": "string"},
+    },
+}
+
 
 class NarrativeContradictionDetector(BaseVerifier):
-    """Deterministic verifier for conflicting narrative assertions vs objective vital/lab values."""
+    """Verifier for conflicting narrative assertions vs objective vital/lab values."""
 
     name = "narrative-contradiction-detector"
-    version = "0.3.0"
+    version = "0.4.0"
     deterministic = True
     handles = frozenset([ClaimType.FACT_CONSISTENCY])
+
+    def __init__(self, llm: LLMClient | None = None):
+        self.llm = llm
 
     def _do_verify(self, claim: Claim, view: CaseView, kb: KB) -> Verdict:
         if not claim.finding_id:
@@ -123,6 +145,67 @@ class NarrativeContradictionDetector(BaseVerifier):
                         ),
                         latency_ms=1,
                     )
+
+        if self.llm is not None and len(view.findings) > 1:
+            try:
+                res = self.llm.complete_json(
+                    role="judge",
+                    prompt_id="contradiction-check",
+                    prompt_version="v1",
+                    inputs={
+                        "target_finding": {
+                            "id": target_finding.id,
+                            "display": target_finding.code.display,
+                            "assertion": target_finding.assertion,
+                            "value": target_finding.value,
+                            "unit": target_finding.unit,
+                            "interpretation": target_finding.interpretation,
+                            "quote": target_finding.provenance.quote,
+                        },
+                        "other_findings": [
+                            {
+                                "id": f.id,
+                                "display": f.code.display,
+                                "assertion": f.assertion,
+                                "value": f.value,
+                                "unit": f.unit,
+                                "interpretation": f.interpretation,
+                                "quote": f.provenance.quote,
+                            }
+                            for f in view.findings
+                            if f.id != target_finding.id and f.confirmation.status != "rejected"
+                        ],
+                    },
+                    output_schema=CONTRADICTION_OUTPUT_SCHEMA,
+                    max_retries=1,
+                )
+                if res.output.get("contradicts"):
+                    return Verdict(
+                        verdict_id=f"v-contra-{claim.claim_id}",
+                        claim_id=claim.claim_id,
+                        claim_type=claim.type,
+                        result=VerdictResult.REFUTE,
+                        rule_id="llm-contradiction-check",
+                        deterministic=False,
+                        verifier=f"{self.name}@{self.version}",
+                        model=self.llm.judge_model,
+                        reason=res.output.get("reason", "Contradiction detected by LLM judge"),
+                        latency_ms=res.latency_ms,
+                    )
+                return Verdict(
+                    verdict_id=f"v-contra-{claim.claim_id}",
+                    claim_id=claim.claim_id,
+                    claim_type=claim.type,
+                    result=VerdictResult.SUPPORT,
+                    rule_id="llm-consistency-check",
+                    deterministic=False,
+                    verifier=f"{self.name}@{self.version}",
+                    model=self.llm.judge_model,
+                    reason=res.output.get("reason", "Consistent with other findings (LLM judge)"),
+                    latency_ms=res.latency_ms,
+                )
+            except (LLMUnavailable, LLMInvalidOutput):
+                pass
 
         return Verdict(
             verdict_id=f"v-contra-{claim.claim_id}",

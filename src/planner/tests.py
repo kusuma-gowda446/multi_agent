@@ -22,6 +22,7 @@ class TestRecommendation(BaseModel):
     reason: str
     avoided: bool = False
     turnaround_hours: float = 2.0
+    cost_inr: float = 0.0
 
 
 def recommend_tests(
@@ -79,6 +80,7 @@ def recommend_tests(
                 reason=reason,
                 avoided=False,
                 turnaround_hours=test.turnaround_hours,
+                cost_inr=float(test.cost_inr),
             )
         )
 

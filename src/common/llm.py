@@ -155,18 +155,33 @@ class LLMClient:
 
     @classmethod
     def from_env(cls, clock: Clock | None = None) -> "LLMClient | None":
-        """Build a client from MEDAGENTS_* environment variables (see .env.example).
+        """Build a client from MEDAGENTS_* or single-API-key env vars (see .env.example).
 
-        Returns None when MEDAGENTS_LLM_MODE is "off" (the default).
+        Modes:
+          - "off": always returns None.
+          - "auto": enables live LLM automatically when any backend or provider API key is set.
+          - "live" / "replay": uses explicit backends or auto-detected provider keys.
         """
-        mode = os.environ.get("MEDAGENTS_LLM_MODE", "off").lower()
+        mode = os.environ.get("MEDAGENTS_LLM_MODE", "off").strip().lower()
         if mode == "off":
             return None
+
         backends: dict[str, BackendConfig] = {}
         for role in ("proposer", "judge"):
             cfg = BackendConfig.from_env(role)  # type: ignore[arg-type]
             if cfg:
                 backends[role] = cfg
+
+        if mode != "replay":
+            auto = _auto_backends_from_env()
+            if "proposer" not in backends and auto:
+                backends["proposer"] = auto[0]
+            if "judge" not in backends and auto:
+                backends["judge"] = auto[1] if len(auto) > 1 else auto[0]
+
+        if mode == "auto" and not backends:
+            return None
+
         client = cls(replay_mode=(mode == "replay"), backends=backends, clock=clock)
         client.check_configuration()
         return client
@@ -402,12 +417,15 @@ class LLMClient:
             if cfg.json_mode:
                 body["response_format"] = {"type": "json_object"}
             headers = {"Authorization": f"Bearer {key}"} if key else {}
-            resp = self._http.post(
-                cfg.base_url.rstrip("/") + "/chat/completions",
-                headers=headers,
-                json=body,
-                timeout=cfg.timeout_s,
-            )
+            url = cfg.base_url.rstrip("/") + "/chat/completions"
+            resp = self._http.post(url, headers=headers, json=body, timeout=cfg.timeout_s)
+            if resp.status_code == 400 and "response_format" in body:
+                body = {k: v for k, v in body.items() if k != "response_format"}
+                resp = self._http.post(url, headers=headers, json=body, timeout=cfg.timeout_s)
+            if resp.status_code == 429:
+                wait_s = min(4.0, float(resp.headers.get("retry-after", "2") or 2))
+                time.sleep(wait_s)
+                resp = self._http.post(url, headers=headers, json=body, timeout=cfg.timeout_s)
             resp.raise_for_status()
             data = resp.json()
             text = data["choices"][0]["message"]["content"] or ""
@@ -443,6 +461,85 @@ class LLMClient:
     def _hash_dict(data: dict[str, Any]) -> str:
         s = json.dumps(data, sort_keys=True, default=str)
         return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+
+def _auto_backends_from_env() -> list[BackendConfig]:
+    """Detect convenience provider API keys so appending one key activates LLM roles."""
+    model_override = os.environ.get("MEDAGENTS_LLM_MODEL") or None
+    candidates: list[BackendConfig] = []
+
+    gemini_key_env = (
+        "GEMINI_API_KEY"
+        if os.environ.get("GEMINI_API_KEY")
+        else ("GOOGLE_API_KEY" if os.environ.get("GOOGLE_API_KEY") else "")
+    )
+    if gemini_key_env:
+        candidates.append(
+            BackendConfig(
+                provider="openai",
+                model=model_override or "gemini-2.5-flash",
+                base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+                api_key_env=gemini_key_env,
+                family="gemini",
+                json_mode=True,
+            )
+        )
+    if os.environ.get("OPENAI_API_KEY"):
+        candidates.append(
+            BackendConfig(
+                provider="openai",
+                model=model_override or "gpt-4o-mini",
+                base_url=os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1",
+                api_key_env="OPENAI_API_KEY",
+                family="openai",
+                json_mode=True,
+            )
+        )
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        candidates.append(
+            BackendConfig(
+                provider="anthropic",
+                model=model_override or "claude-3-5-haiku-latest",
+                api_key_env="ANTHROPIC_API_KEY",
+                family="claude",
+            )
+        )
+    if os.environ.get("GROQ_API_KEY"):
+        candidates.append(
+            BackendConfig(
+                provider="openai",
+                model=model_override or "openai/gpt-oss-20b",
+                base_url="https://api.groq.com/openai/v1",
+                api_key_env="GROQ_API_KEY",
+                family="gpt-oss",
+                json_mode=True,
+                max_tokens=1024,
+            )
+        )
+        if not model_override:
+            candidates.append(
+                BackendConfig(
+                    provider="openai",
+                    model="qwen/qwen3.8-27b",
+                    base_url="https://api.groq.com/openai/v1",
+                    api_key_env="GROQ_API_KEY",
+                    family="qwen",
+                    json_mode=True,
+                    max_tokens=600,
+                )
+            )
+    if os.environ.get("OPENROUTER_API_KEY"):
+        candidates.append(
+            BackendConfig(
+                provider="openai",
+                model=model_override or "google/gemini-2.5-flash",
+                base_url="https://openrouter.ai/api/v1",
+                api_key_env="OPENROUTER_API_KEY",
+                family="openrouter",
+                json_mode=True,
+            )
+        )
+    return candidates
 
 
 def _parse_json_object(text: str) -> dict[str, Any]:

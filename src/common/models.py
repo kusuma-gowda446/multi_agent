@@ -160,11 +160,19 @@ class Claim(BaseModel):
 
 
 class Citation(BaseModel):
-    """Exact quotation citation for a verdict."""
+    """Exact quotation citation for a verdict, optionally grounded in PubMed."""
 
     source: str
     chunk_id: str
     quote: str
+    pmid: str | None = None
+    doi: str | None = None
+    url: str | None = None
+    title: str | None = None
+    authors: str | None = None
+    journal: str | None = None
+    year: str | None = None
+    grounded: bool = True
 
 
 class Verdict(BaseModel):
@@ -207,6 +215,10 @@ class LRSource(BaseModel):
     ]
     citation: str
     doi: str | None = None
+    pmid: str | None = None
+    pubmed_url: str | None = None
+    title: str | None = None
+    abstract_quote: str | None = None
 
 
 class ValidDays(BaseModel):

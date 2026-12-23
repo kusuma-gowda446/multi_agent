@@ -134,3 +134,29 @@ def test_all_kb_likelihood_ratios_are_truth_grounded_in_pubmed_cache():
         assert pm.verify_quote(
             art, src.abstract_quote
         ), f"{entry.id} abstract_quote failed verbatim span_check against PMID {src.pmid}"
+
+
+def test_pubmed_cooldown_on_timeout_and_corpus_token_matching():
+    from src.reasoning.corpus import GuidelineCorpus
+
+    calls = 0
+
+    def timeout_handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        raise httpx.ConnectTimeout("timed out", request=request)
+
+    http = httpx.Client(transport=httpx.MockTransport(timeout_handler))
+    client = PubMedClient(
+        cache_path=ROOT / "corpus" / "pubmed_cache.json", online=True, http_client=http
+    )
+    # First uncached lookup hits timeout and triggers cooldown
+    assert client.search("zzznotfoundxyz123") == []
+    assert calls == 1
+    # Subsequent uncached lookups during cooldown skip network and degrade immediately
+    assert client.search_for_claim("Dengue", "Fever")
+    assert calls == 1
+
+    corpus = GuidelineCorpus.load(str(ROOT / "corpus" / "fever_guidelines.yaml"))
+    assert corpus.find_relevant_chunks("Dengue fever")
+    assert corpus.find_relevant_chunks("Malaria (P. falciparum)")

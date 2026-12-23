@@ -1,0 +1,19 @@
+{
+  "source_database": "https://github.com/kusuma-gowda446/DDX-Prototype",
+  "conditions_covered": 49,
+  "evidences_covered": 223,
+  "seed": 42,
+  "train_examples": 388,
+  "val_examples": 130,
+  "total_examples": 518,
+  "task_counts": {
+    "condition_profile": 49,
+    "patient_explanation": 49,
+    "differential_reason": 392,
+    "urgency_triage": 28
+  },
+  "train_sha256": "304dc48e019220b3720536395f4eb8e878cfc3d7cb6ee75d2d79d8f1712b9174",
+  "val_sha256": "c3185d0d080bb1799558b0818af5a6d93e304a67ff6f00282e0a437326c96156",
+  "format": "OpenAI / HuggingFace TRL chat messages JSONL",
+  "safety_note": "Synthetic DDXPlus training data for research and education only. Not approved for autonomous clinical diagnosis."
+}

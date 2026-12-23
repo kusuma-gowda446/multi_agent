@@ -134,3 +134,61 @@ def test_orchestrator_phase2_llm_proposer_and_budget(tmp_path):
     assert len(view.claims) > 0
     assert len(run.top_history) >= 1
     assert len(run.recommendations) > 0
+
+
+def test_budget_exhaustion_does_not_loop_in_plan():
+    clock = FixedClock("2026-10-15T10:00:00Z")
+    id_factory = SequentialIdFactory()
+    encounter_id = "enc-orch-budget-0"
+    ctx = PatientContext(
+        age=32,
+        sex="male",
+        region="south_india",
+        season="monsoon",
+        setting="OPD",
+        presenting_complaint="acute_fever",
+        illness_day=4,
+    )
+    storage = CaseGraphStorage(encounter_id=encounter_id, context=ctx)
+    gc = GraphClient("ingestion", "0.1.0", encounter_id, storage, clock, id_factory)
+    gc.add_finding(
+        Finding(
+            id="f-retro",
+            encounter_id=encounter_id,
+            kind="symptom",
+            code=Concept(system="SNOMED-CT", code="426000000", display="Retro-orbital pain"),
+            assertion="present",
+            trust_tier=TrustTier.T1,
+            provenance=Provenance(
+                source_id="s1", source_type="clinical_note", extractor="ex@1", method="rules"
+            ),
+            confirmation=Confirmation(status="confirmed"),
+        )
+    )
+    deps = Deps(
+        graph_factory=lambda role: GraphClient(
+            role, "0.1.0", encounter_id, storage, clock, id_factory
+        ),
+        kb=KB.load("kb"),
+        verifiers=[KBLinkChecker(), LabInterpreter(), MNMChecker()],
+        clock=clock,
+        id_factory=id_factory,
+        max_rounds=2,
+    )
+    run = Run(run_id="run-b0", encounter_id=encounter_id, state=State.GENERATE)
+    run = step(run, deps)  # GENERATE populates KB/MNM hypotheses
+    assert run.state == State.VERIFY
+    run.budget.time_seconds_left = 0.0
+
+    for _ in range(20):
+        if run.state == State.WAIT_FOR_CLINICIAN and run.paused_reason == "checkpoint_2":
+            break
+        run = step(run, deps)
+
+    assert run.partial is True
+    assert run.state == State.WAIT_FOR_CLINICIAN
+    assert run.paused_reason == "checkpoint_2"
+    assert len(run.recommendations) > 0
+    assert any(
+        h.p_calibrated is not None for h in deps.graph_factory("orchestrator").view().hypotheses
+    )

@@ -146,7 +146,17 @@ class NarrativeContradictionDetector(BaseVerifier):
                         latency_ms=1,
                     )
 
-        if self.llm is not None and len(view.findings) > 1:
+        if (
+            self.llm is not None
+            and len(view.findings) > 1
+            and target_finding.kind not in ("lab", "vital")
+            and target_finding.provenance.source_type == "clinical_note"
+            and (
+                target_finding.assertion == "absent"
+                or target_finding.kind == "history"
+                or target_finding.code.system == "LOCAL"
+            )
+        ):
             try:
                 res = self.llm.complete_json(
                     role="judge",

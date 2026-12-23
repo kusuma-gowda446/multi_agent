@@ -3,7 +3,9 @@
 *.env
 
 # Patient and clinical data (outside hospital trust boundary rule)
-/data/
+/data/*
+!/data/ddx_prototype/
+!/data/ddx_training/
 eval/locked/
 !eval/data/
 *.dcm

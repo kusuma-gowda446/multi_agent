@@ -4,6 +4,7 @@ Owner: Kusuma (Control, screen and measurement).
 Docs: docs/09-orchestrator.md & docs/INTERFACES.md section 9.
 """
 
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -119,10 +120,14 @@ def _warn(run: "Run", message: str) -> None:
 
 def step(run: Run, deps: Deps) -> Run:
     """Execute exactly one state machine step and transition to the next state."""
-    # Budget enforcement (09 section 5)
-    if run.budget.time_seconds_left <= 0 or run.budget.tokens_left <= 0:
+    # Budget enforcement (09 section 5): never trap PLAN/PRESENT/WAIT_FOR_CLINICIAN in a loop
+    if (run.budget.time_seconds_left <= 0 or run.budget.tokens_left <= 0) and run.state in (
+        State.GENERATE,
+        State.VERIFY,
+        State.LOOP_CHECK,
+    ):
         run.partial = True
-        run.state = State.PLAN
+        run.state = State.PLAN if run.state == State.LOOP_CHECK else State.SCORE
         return run
 
     # 1. INTAKE
@@ -365,6 +370,7 @@ def step(run: Run, deps: Deps) -> Run:
 
     # 6. VERIFY
     elif run.state == State.VERIFY:
+        t_verify = time.monotonic()
         client = deps.graph_factory("orchestrator")
         view = client.view()
         verified = {v.claim_id for v in view.verdicts}
@@ -375,6 +381,7 @@ def step(run: Run, deps: Deps) -> Run:
             view=view,
             kb=deps.kb,
             cache=deps.verdict_cache,
+            max_llm_calls=(4 if run.round == 1 else 2),
         )
         for vd in verdicts:
             client.add_verdict(vd)
@@ -416,6 +423,7 @@ def step(run: Run, deps: Deps) -> Run:
 
         # Agent 3: Ground predicted diseases independently via PubMed + map satisfied/unsatisfied
         # symptoms and paid tests directly into the Case Graph for Agent 4 & Scoring.
+        # Use deterministic lexicon/KB extraction here; top scored diagnosis gets LLM overlay in /screen.
         if deps.pubmed is not None:
             fresh_for_ev = client.view()
             profiles = sync_disease_features_to_graph(
@@ -424,10 +432,14 @@ def step(run: Run, deps: Deps) -> Run:
                 deps.kb,
                 deps.pubmed,
                 llm=deps.llm,
+                llm_limit=0,
                 profile_fn=deps.profile_fn,
             )
             run.evidence_status = f"grounded ({len(profiles)} disease profiles)"
 
+        run.budget.time_seconds_left = max(
+            0.0, run.budget.time_seconds_left - (time.monotonic() - t_verify)
+        )
         run.state = State.SCORE
         return run
 
@@ -571,11 +583,16 @@ def step(run: Run, deps: Deps) -> Run:
 
     # 10. PLAN
     elif run.state == State.PLAN:
+        t_plan = time.monotonic()
         client = deps.graph_factory("orchestrator")
         view = client.view()
         run.recommendations = recommend_tests_with_information_gain(view, deps.kb, max_items=4)
+        plan_llm = None if (run.partial or run.budget.time_seconds_left <= 0) else deps.llm
         run.question_recommendations = generate_history_questions(
-            view, deps.kb, max_items=8, llm=deps.llm
+            view, deps.kb, max_items=8, llm=plan_llm
+        )
+        run.budget.time_seconds_left = max(
+            0.0, run.budget.time_seconds_left - (time.monotonic() - t_plan)
         )
         for rec in run.recommendations:
             if rec.avoided:

@@ -149,6 +149,7 @@ class LLMClient:
         )
         self.clock = clock or SystemClock()
         self._canned_responses: dict[str, dict[str, Any]] = {}
+        self._live_cache: dict[str, tuple[dict[str, Any], int, int]] = {}
         self._http = httpx.Client()
 
     # ------------------------------------------------------------------ construction
@@ -257,6 +258,12 @@ class LLMClient:
             model_name = data.get("model", model_name)
             tokens_in, tokens_out = data.get("tokens_in", 0), data.get("tokens_out", 0)
             self._validate_or_raise(output, output_schema)
+        elif cache_key in self._live_cache:
+            source = "live"
+            cfg = self.backends.get(role)
+            model_name = cfg.model if cfg else model_name
+            output, tokens_in, tokens_out = self._live_cache[cache_key]
+            self._validate_or_raise(output, output_schema)
         else:
             source = "live"
             cfg = self.backends.get(role)
@@ -266,6 +273,7 @@ class LLMClient:
             output, tokens_in, tokens_out = self._live_call(
                 cfg, role, prompt_id, prompt_version, inputs, output_schema, max_retries
             )
+            self._live_cache[cache_key] = (output, tokens_in, tokens_out)
 
         latency_ms = int((time.monotonic() - start) * 1000)
         if not tokens_in:
@@ -423,8 +431,16 @@ class LLMClient:
                 body = {k: v for k, v in body.items() if k != "response_format"}
                 resp = self._http.post(url, headers=headers, json=body, timeout=cfg.timeout_s)
             if resp.status_code == 429:
-                wait_s = min(4.0, float(resp.headers.get("retry-after", "2") or 2))
-                time.sleep(wait_s)
+                retry_hdr = resp.headers.get("retry-after", "2") or "2"
+                try:
+                    retry_s = float(retry_hdr)
+                except ValueError:
+                    retry_s = 2.0
+                if retry_s > 6.0:
+                    raise LLMUnavailable(
+                        f"{cfg.provider} rate-limited (retry-after={retry_s:.1f}s)"
+                    )
+                time.sleep(max(0.5, retry_s))
                 resp = self._http.post(url, headers=headers, json=body, timeout=cfg.timeout_s)
             resp.raise_for_status()
             data = resp.json()
@@ -513,7 +529,8 @@ def _auto_backends_from_env() -> list[BackendConfig]:
                 api_key_env="GROQ_API_KEY",
                 family="gpt-oss",
                 json_mode=True,
-                max_tokens=1024,
+                timeout_s=25.0,
+                max_tokens=2048,
             )
         )
         if not model_override:
@@ -525,7 +542,8 @@ def _auto_backends_from_env() -> list[BackendConfig]:
                     api_key_env="GROQ_API_KEY",
                     family="qwen",
                     json_mode=True,
-                    max_tokens=600,
+                    timeout_s=25.0,
+                    max_tokens=1536,
                 )
             )
     if os.environ.get("OPENROUTER_API_KEY"):

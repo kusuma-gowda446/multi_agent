@@ -382,7 +382,7 @@ def independent_disease_evidence(
                     "disease_name": disease_name,
                     "articles": [
                         {"pmid": a.pmid, "title": a.title, "abstract": a.abstract}
-                        for a in articles_by_pmid.values()
+                        for a in list(articles_by_pmid.values())[:4]
                     ],
                 },
                 output_schema=DISEASE_PROFILE_OUTPUT_SCHEMA,

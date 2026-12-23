@@ -23,6 +23,9 @@ from src.common.llm import LLMClient
 from src.common.models import Concept, Confirmation, Finding, PatientContext, Provenance
 from src.common.settings import load_dotenv
 from src.common.types import ClaimType, State, TrustTier, VerdictResult
+from src.db import PostgresStore
+from src.ddx_db import DDXAnalyzeRequest, DDXPrototypeDB, render_ddx_report_html
+from src.ddx_llm_advisor import DDXAskRequest, advise_with_ddx, get_training_info
 from src.graph.client import CaseGraphStorage, GraphClient
 from src.ingestion.deid import deidentify_clinical_text
 from src.ingestion.extract import extract_findings_from_text
@@ -37,6 +40,13 @@ from src.reasoning.disease_profile import (
 )
 from src.reasoning.kb import KB
 from src.reasoning.pubmed import PubMedClient
+from src.reporting import (
+    FinalReportPayload,
+    PatientDashboardPayload,
+    build_final_report,
+    build_patient_view,
+    render_report_html,
+)
 from src.verifiers.citation_judge import CitationEntailmentJudge
 from src.verifiers.contradiction_detector import NarrativeContradictionDetector
 from src.verifiers.kb_link_checker import KBLinkChecker
@@ -55,6 +65,8 @@ _RUNS: dict[str, Run] = {}
 _DECISIONS: dict[str, dict[str, Any]] = {}
 _PII_CHECKS: dict[str, dict[str, Any]] = {}
 _KB: KB | None = None
+_DDX_DB: DDXPrototypeDB | None = None
+_PG: PostgresStore | None = None
 _PUBMED: PubMedClient | None = None
 _LLM: LLMClient | None = None
 _LLM_STATUS: dict[str, Any] = {"mode": "off", "warnings": [], "error": None}
@@ -76,6 +88,22 @@ def get_kb() -> KB:
     if _KB is None:
         _KB = KB.load(str(ROOT / "kb"))
     return _KB
+
+
+def get_ddx_db() -> DDXPrototypeDB:
+    """Lazy-load the bundled DDX-Prototype database (49 conditions, 223 evidences, 15 patients)."""
+    global _DDX_DB
+    if _DDX_DB is None:
+        _DDX_DB = DDXPrototypeDB()
+    return _DDX_DB
+
+
+def get_pg() -> PostgresStore:
+    """Lazy-load the PostgreSQL persistence store."""
+    global _PG
+    if _PG is None:
+        _PG = PostgresStore()
+    return _PG
 
 
 def get_pubmed() -> PubMedClient:
@@ -322,10 +350,20 @@ def root() -> RedirectResponse:
 def health():
     get_llm()
     pm = get_pubmed()
+    ddx = get_ddx_db()
+    pg = get_pg()
+    pg_ping = pg.ping()
     return {
         "status": "ok",
         "version": app.version,
         "kb_version": get_kb().version,
+        "postgres": {**pg_ping, "tables": pg.table_counts() if pg_ping.get("connected") else {}},
+        "ddx_database": {
+            "source": "DDX-Prototype",
+            "conditions": len(ddx.conditions),
+            "evidences": len(ddx.evidences),
+            "sample_patients": len(ddx.patients),
+        },
         "llm": _LLM_STATUS,
         "pubmed": {
             "online": pm.online,
@@ -1117,8 +1155,8 @@ def get_clinician_screen(encounter_id: str):
     differential = []
     for idx, h in enumerate(scored[:10]):
         tr = trail(h)
-        # Use LLM extraction/overlay for top leading predictions (cached per findings fingerprint)
-        annotated = _annotated_profile_for(encounter_id, h.name, view, use_llm=(idx < 2))
+        # Use LLM extraction/overlay for the top leading prediction (cached per findings fingerprint)
+        annotated = _annotated_profile_for(encounter_id, h.name, view, use_llm=(idx == 0))
         differential.append(
             {
                 "id": h.id,
@@ -1340,10 +1378,282 @@ def get_clinician_screen(encounter_id: str):
     )
 
 
+@app.get("/api/encounters")
+def list_encounters():
+    """List active in-memory encounters so all dashboards and the report generator share state."""
+    items = []
+    for eid, storage in reversed(list(_STORAGES.items())):
+        run = _RUNS.get(eid)
+        top = sorted(
+            [h for h in storage.hypotheses.values() if h.p_calibrated is not None],
+            key=lambda h: h.p_calibrated or 0.0,
+            reverse=True,
+        )
+        ctx = storage.context
+        items.append(
+            {
+                "encounter_id": eid,
+                "state": run.state.value if run else "UNKNOWN",
+                "round": run.round if run else 0,
+                "patient_summary": f"{ctx.age} {ctx.sex}, {ctx.season}, day {ctx.illness_day}",
+                "top_condition": top[0].name if top else None,
+                "top_band": top[0].band.value if top else None,
+                "has_decision": eid in _DECISIONS,
+            }
+        )
+    return items
+
+
+@app.get("/api/encounters/{encounter_id}/patient-view", response_model=PatientDashboardPayload)
+def get_patient_view(encounter_id: str):
+    """Return a calm, jargon-free patient-friendly summary of the live encounter."""
+    screen = get_clinician_screen(encounter_id)
+    return build_patient_view(screen.model_dump(mode="json"))
+
+
+@app.get("/api/encounters/{encounter_id}/report", response_model=FinalReportPayload)
+def get_final_report(encounter_id: str):
+    """Generate structured Final Report JSON containing both Clinician and Patient editions."""
+    screen = get_clinician_screen(encounter_id)
+    graph_data = get_case_graph(encounter_id)
+    return build_final_report(
+        screen.model_dump(mode="json"),
+        report_id=_IDS.new_id("rpt"),
+        generated_at=_CLOCK.iso_now(),
+        graph_summary=graph_data,
+    )
+
+
+@app.get("/api/encounters/{encounter_id}/report/html", response_class=HTMLResponse)
+def get_final_report_html(
+    encounter_id: str,
+    audience: Literal["combined", "clinician", "patient"] = "combined",
+    clinician_name: str = "",
+    facility_name: str = "",
+    patient_label: str = "",
+    follow_up_note: str = "",
+):
+    """Render a standalone, print-ready HTML final report (Print / Save as PDF)."""
+    report = get_final_report(encounter_id)
+    return render_report_html(
+        report,
+        audience=audience,
+        clinician_name=clinician_name,
+        facility_name=facility_name,
+        patient_label=patient_label,
+        follow_up_note=follow_up_note,
+    )
+
+
+class DDXReportRequest(DDXAnalyzeRequest):
+    audience: Literal["combined", "clinician", "patient"] = "combined"
+    clinician_name: str = ""
+    facility_name: str = ""
+    patient_label: str = ""
+    follow_up_note: str = ""
+
+
+@app.get("/api/ddx/meta")
+def ddx_meta():
+    """Return metadata for the bundled DDX-Prototype database."""
+    return get_ddx_db().meta()
+
+
+@app.get("/api/ddx/conditions")
+def ddx_conditions(search: str = "", severity: int | None = None):
+    """List all 49 DDXPlus conditions with ICD-10, severity, and plain-language labels."""
+    return get_ddx_db().list_conditions(search=search, severity=severity)
+
+
+@app.get("/api/ddx/conditions/{condition_name:path}")
+def ddx_condition_detail(condition_name: str):
+    """Return full symptom and antecedent definitions for one DDXPlus condition."""
+    detail = get_ddx_db().get_condition(condition_name)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Condition not found in DDX-Prototype DB")
+    return detail
+
+
+@app.get("/api/ddx/evidences")
+def ddx_evidences(
+    search: str = "",
+    kind: str = "all",
+    data_type: str = "all",
+    limit: int = 250,
+):
+    """List all 223 real DDXPlus symptoms & antecedents with exact questions."""
+    return get_ddx_db().list_evidences(search=search, kind=kind, data_type=data_type, limit=limit)
+
+
+@app.get("/api/ddx/patients")
+def ddx_patients():
+    """List the 15 adult synthetic patient records from DDX-Prototype sample_data."""
+    return get_ddx_db().list_sample_patients()
+
+
+@app.post("/api/ddx/analyze")
+def ddx_analyze(body: DDXAnalyzeRequest):
+    """Score all 49 DDXPlus conditions, persist run & patient details to PostgreSQL."""
+    db = get_ddx_db()
+    pg = get_pg()
+    analysis = db.analyze(body)
+    cv = analysis["clinician_view"]
+    top = cv["differential"][0] if cv["differential"] else None
+
+    saved_patient_id = None
+    # Automatically store patient details whenever the patient submits inputs (or custom case)
+    if body.actor == "patient" or (
+        body.actor == "clinician"
+        and (body.patient_id is None or body.patient_id.startswith("PAT-"))
+        and (body.evidence_answers or body.free_text.strip())
+    ):
+        saved_patient_id = pg.upsert_patient_record(
+            patient_id=body.patient_id,
+            display_label=body.display_label or "Patient Check-In",
+            age=body.age,
+            sex=body.sex,
+            vitals=body.vitals,
+            free_text=body.free_text,
+            evidence_answers=body.evidence_answers,
+            top_condition=top["name"] if top else None,
+            top_band=top["band"] if top else None,
+            source_actor=body.actor,
+        )
+        if saved_patient_id:
+            cv["patient"]["patient_id"] = saved_patient_id
+            if body.display_label.strip():
+                cv["patient"]["synthetic_name"] = body.display_label.strip()
+
+    run_id = pg.record_analysis_run(
+        request_payload=body.model_dump(mode="json"),
+        analysis=analysis,
+    )
+    analysis["run_id"] = run_id
+    analysis["saved_patient_id"] = saved_patient_id
+    return analysis
+
+
+@app.get("/api/db/patients")
+def db_list_patients(limit: int = 50):
+    """Return all saved patient submissions stored in PostgreSQL."""
+    return get_pg().list_patient_records(limit=limit)
+
+
+@app.get("/api/db/patients/{patient_id}")
+def db_get_patient(patient_id: str):
+    """Return one saved patient record from PostgreSQL."""
+    rec = get_pg().get_patient_record(patient_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Saved patient record not found")
+    return rec
+
+
+@app.get("/api/db/status")
+def db_status():
+    """Return live PostgreSQL connection status and row counts across all tables."""
+    pg = get_pg()
+    info = pg.ping()
+    return {**info, "tables": pg.table_counts() if info.get("connected") else {}}
+
+
+@app.get("/api/db/runs")
+def db_list_runs(limit: int = 30):
+    """Return persisted Patient & Clinician analysis runs from PostgreSQL."""
+    return get_pg().list_analysis_runs(limit=limit)
+
+
+@app.get("/api/db/reports")
+def db_list_reports(limit: int = 30):
+    """Return persisted Final Reports stored in PostgreSQL."""
+    return get_pg().list_reports(limit=limit)
+
+
+@app.get("/api/db/reports/{report_id}", response_class=HTMLResponse)
+def db_get_report(report_id: str):
+    """Serve a previously saved Final Report HTML straight from PostgreSQL."""
+    content = get_pg().get_report_html(report_id)
+    if content is None:
+        raise HTTPException(status_code=404, detail="Saved report not found")
+    return content
+
+
+@app.get("/api/ddx/training-info")
+def ddx_training_info():
+    """Return manifest for the DDX-Prototype SFT training & validation JSONL dataset."""
+    return get_training_info()
+
+
+@app.get("/api/ddx/citations")
+def ddx_citations(condition: str | None = None):
+    """Return verified PubMed citations for one condition or overall 49-condition coverage."""
+    db = get_ddx_db()
+    db.citations.reload()
+    if condition:
+        icd = (db.conditions.get(condition) or {}).get("icd10-id", "")
+        return {
+            "condition": condition,
+            "icd10": icd,
+            "citations": db.citations.citations_for(condition, icd),
+        }
+    return db.citations.coverage_summary(sorted(db.conditions.keys()))
+
+
+@app.post("/api/ddx/ask-llm")
+def ddx_ask_llm(body: DDXAskRequest):
+    """Answer a disease question using DDX-Prototype RAG + few-shot training exemplars."""
+    return advise_with_ddx(get_ddx_db(), body, llm=get_llm())
+
+
+@app.post("/api/ddx/report/html", response_class=HTMLResponse)
+def ddx_report_html(body: DDXReportRequest):
+    """Render & persist a standalone print-ready Final Report to PostgreSQL."""
+    analysis = get_ddx_db().analyze(body)
+    rendered = render_ddx_report_html(
+        analysis,
+        audience=body.audience,
+        clinician_name=body.clinician_name,
+        facility_name=body.facility_name,
+        patient_label=body.patient_label,
+        follow_up_note=body.follow_up_note,
+        generated_at=_CLOCK.iso_now(),
+    )
+    cv = analysis["clinician_view"]
+    top = cv["differential"][0]["name"] if cv["differential"] else None
+    report_id = get_pg().save_report(
+        audience=body.audience,
+        clinician_name=body.clinician_name,
+        facility_name=body.facility_name,
+        patient_label=body.patient_label,
+        follow_up_note=body.follow_up_note,
+        patient_id=cv["patient"].get("patient_id"),
+        top_condition=top,
+        html_content=rendered,
+    )
+    headers = {"X-Report-Id": report_id} if report_id else {}
+    return HTMLResponse(content=rendered, headers=headers)
+
+
 @app.get("/ui", response_class=HTMLResponse)
 def serve_ui():
-    """Serve the clinician screen."""
+    """Serve the unified MedAgents workspace (Clinician, Patient, Side-by-Side, Final Report)."""
     ui_file = ROOT / "ui" / "index.html"
     if ui_file.exists():
         return ui_file.read_text(encoding="utf-8")
-    return "<h1>MedAgents Clinician Screen UI</h1>"
+    return "<h1>MedAgents Unified Workspace</h1>"
+
+
+@app.get("/clinician", include_in_schema=False)
+def serve_clinician_alias() -> RedirectResponse:
+    return RedirectResponse(url="/ui")
+
+
+@app.get("/patient", response_class=HTMLResponse)
+def serve_patient_ui():
+    """Serve the unified workspace opened to the jargon-free Patient Dashboard tab."""
+    return serve_ui()
+
+
+@app.get("/report", response_class=HTMLResponse)
+def serve_report_ui():
+    """Serve the unified workspace opened to the Final Report Generator tab."""
+    return serve_ui()

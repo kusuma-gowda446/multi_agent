@@ -46,12 +46,15 @@ def dispatch(
     view: CaseView,
     kb: KB,
     cache: VerdictCache | None = None,
+    max_llm_calls: int | None = None,
 ) -> list[Verdict]:
     """Route claims only to handling verifiers, caching results and resolving conflicts (08 section 3-4)."""
     if cache is None:
         cache = VerdictCache()
 
     final_verdicts: list[Verdict] = []
+    llm_calls_used = 0
+    llm_unavailable = False
 
     for claim in claims:
         # Targeted dispatch: select verifiers whose handles include claim.type
@@ -97,7 +100,32 @@ def dispatch(
         )
         llm_proposed = claim.proposed_by.startswith(("proposer", "devils-advocate"))
         if not decided and llm_proposed:
-            verdicts_for_claim += [run(v) for v in eligible_verifiers if not v.deterministic]
+            for v in eligible_verifiers:
+                if v.deterministic:
+                    continue
+                if llm_unavailable or (
+                    max_llm_calls is not None and llm_calls_used >= max_llm_calls
+                ):
+                    verdicts_for_claim.append(
+                        Verdict(
+                            verdict_id=f"v-skip-{claim.claim_id}",
+                            claim_id=claim.claim_id,
+                            claim_type=claim.type,
+                            result=VerdictResult.UNVERIFIABLE,
+                            unverifiable_reason="tool_unavailable",
+                            deterministic=False,
+                            verifier=f"{v.name}@{v.version}",
+                            reason="LLM verifier budget reached or backend temporarily unavailable",
+                        )
+                    )
+                    continue
+                cached_hit = cache.get(claim, kb.version, v.version) is not None
+                vd = run(v)
+                if not cached_hit:
+                    llm_calls_used += 1
+                    if vd.unverifiable_reason == "tool_unavailable":
+                        llm_unavailable = True
+                verdicts_for_claim.append(vd)
         if not verdicts_for_claim:
             final_verdicts.append(
                 Verdict(

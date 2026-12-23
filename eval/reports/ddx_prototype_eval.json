@@ -1,0 +1,185 @@
+{
+  "database": "DDX-Prototype (DDXPlus 49 conditions \u00d7 223 evidences)",
+  "synthetic_heldout_49cond": {
+    "cases": 147,
+    "top1_accuracy": 0.9048,
+    "top3_accuracy": 0.9728,
+    "top5_accuracy": 0.9796,
+    "mrr": 0.9388,
+    "severity_1_2_mnm_recall": 1.0
+  },
+  "sample_data_mappable": {
+    "mappable_cases": 11,
+    "top1_accuracy": 0.7273,
+    "top3_accuracy": 0.9091,
+    "top5_accuracy": 0.9091,
+    "details": [
+      {
+        "patient_id": "PT000001",
+        "reference_label": "acute_gastroenteritis",
+        "in_ddxplus_49": false,
+        "hit_rank": null,
+        "top_3_predictions": [
+          "Boerhaave",
+          "Pancreatic neoplasm",
+          "HIV (initial infection)"
+        ]
+      },
+      {
+        "patient_id": "PT000003",
+        "reference_label": "acute_bronchitis",
+        "in_ddxplus_49": true,
+        "hit_rank": 1,
+        "top_3_predictions": [
+          "Bronchitis",
+          "Bronchospasm / acute asthma exacerbation",
+          "Acute COPD exacerbation / infection"
+        ]
+      },
+      {
+        "patient_id": "PT000004",
+        "reference_label": "nonspecific_fatigue",
+        "in_ddxplus_49": false,
+        "hit_rank": null,
+        "top_3_predictions": [
+          "Anemia",
+          "Myocarditis",
+          "Acute pulmonary edema"
+        ]
+      },
+      {
+        "patient_id": "PT000005",
+        "reference_label": "acute_gastroenteritis",
+        "in_ddxplus_49": false,
+        "hit_rank": null,
+        "top_3_predictions": [
+          "Boerhaave",
+          "Pancreatic neoplasm",
+          "HIV (initial infection)"
+        ]
+      },
+      {
+        "patient_id": "PT000007",
+        "reference_label": "viral_upper_respiratory_infection",
+        "in_ddxplus_49": true,
+        "hit_rank": 1,
+        "top_3_predictions": [
+          "URTI",
+          "Influenza",
+          "Bronchitis"
+        ]
+      },
+      {
+        "patient_id": "PT000008",
+        "reference_label": "nonspecific_fatigue",
+        "in_ddxplus_49": false,
+        "hit_rank": null,
+        "top_3_predictions": [
+          "Anemia",
+          "Myocarditis",
+          "Acute pulmonary edema"
+        ]
+      },
+      {
+        "patient_id": "PT000009",
+        "reference_label": "tension_type_headache",
+        "in_ddxplus_49": true,
+        "hit_rank": null,
+        "top_3_predictions": [
+          "Myocarditis",
+          "Acute pulmonary edema",
+          "Pulmonary neoplasm"
+        ]
+      },
+      {
+        "patient_id": "PT000010",
+        "reference_label": "allergic_rhinitis",
+        "in_ddxplus_49": true,
+        "hit_rank": 1,
+        "top_3_predictions": [
+          "Allergic sinusitis",
+          "Bronchitis",
+          "HIV (initial infection)"
+        ]
+      },
+      {
+        "patient_id": "PT000011",
+        "reference_label": "community_acquired_pneumonia",
+        "in_ddxplus_49": true,
+        "hit_rank": 2,
+        "top_3_predictions": [
+          "Bronchitis",
+          "Pneumonia",
+          "Bronchiolitis"
+        ]
+      },
+      {
+        "patient_id": "PT000012",
+        "reference_label": "asthma_exacerbation",
+        "in_ddxplus_49": true,
+        "hit_rank": 1,
+        "top_3_predictions": [
+          "Bronchospasm / acute asthma exacerbation",
+          "Acute COPD exacerbation / infection",
+          "Bronchiolitis"
+        ]
+      },
+      {
+        "patient_id": "PT000013",
+        "reference_label": "allergic_rhinitis",
+        "in_ddxplus_49": true,
+        "hit_rank": 1,
+        "top_3_predictions": [
+          "Allergic sinusitis",
+          "Cluster headache",
+          "Chronic rhinosinusitis"
+        ]
+      },
+      {
+        "patient_id": "PT000014",
+        "reference_label": "gerd",
+        "in_ddxplus_49": true,
+        "hit_rank": 1,
+        "top_3_predictions": [
+          "GERD",
+          "Anaphylaxis",
+          "Larygospasm"
+        ]
+      },
+      {
+        "patient_id": "PT000015",
+        "reference_label": "influenza_like_illness",
+        "in_ddxplus_49": true,
+        "hit_rank": 2,
+        "top_3_predictions": [
+          "Pneumonia",
+          "URTI",
+          "Influenza"
+        ]
+      },
+      {
+        "patient_id": "PT000016",
+        "reference_label": "allergic_rhinitis",
+        "in_ddxplus_49": true,
+        "hit_rank": 1,
+        "top_3_predictions": [
+          "Allergic sinusitis",
+          "Cluster headache",
+          "Chronic rhinosinusitis"
+        ]
+      },
+      {
+        "patient_id": "PT000017",
+        "reference_label": "community_acquired_pneumonia",
+        "in_ddxplus_49": true,
+        "hit_rank": 1,
+        "top_3_predictions": [
+          "Pneumonia",
+          "Pulmonary neoplasm",
+          "Bronchitis"
+        ]
+      }
+    ]
+  },
+  "note": "Synthetic benchmark over bundled DDX-Prototype data only. Does not constitute clinical validation."
+}

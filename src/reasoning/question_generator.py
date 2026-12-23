@@ -203,9 +203,12 @@ def generate_history_questions(
     selected = questions[:max_items]
     if llm is not None:
         known_displays = [f.code.display for f in view.confirmed_findings()]
+        llm_phrased = 0
         for q in selected:
             if q.finding_name in QUESTION_TEMPLATES:
                 continue
+            if llm_phrased >= 2:
+                break
             try:
                 res = llm.complete_json(
                     role="proposer",
@@ -222,6 +225,7 @@ def generate_history_questions(
                 )
                 q.question_text = res.output["question_text"].strip()
                 q.exam_instruction = res.output["exam_instruction"].strip()
+                llm_phrased += 1
             except (LLMUnavailable, LLMInvalidOutput):
-                pass
+                break
     return selected

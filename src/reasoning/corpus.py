@@ -4,6 +4,7 @@ Owner: Deepa (Knowledge and numbers).
 Docs: docs/team/deepa.md Phase 2 task 1 & docs/05-knowledge-base.md section 4.
 """
 
+import re
 from pathlib import Path
 
 import yaml
@@ -56,10 +57,27 @@ class GuidelineCorpus:
         return self._chunks.get(chunk_id)
 
     def find_relevant_chunks(self, keyword: str) -> list[GuidelineChunk]:
-        """Find chunks containing keyword (case-insensitive)."""
-        kw = keyword.lower()
-        return [
+        """Find chunks matching keyword (exact substring first, then significant tokens)."""
+        kw = keyword.lower().strip()
+        if not kw:
+            return []
+        exact = [
             c
             for c in self._chunks.values()
             if kw in c.text.lower() or kw in c.section.lower() or kw in c.guideline.lower()
+        ]
+        if exact:
+            return exact
+
+        stop = {"fever", "acute", "infection", "disease", "syndrome", "severe", "suspected"}
+        tokens = [t for t in re.findall(r"[a-z0-9]+", kw) if len(t) >= 4 and t not in stop]
+        if not tokens:
+            return []
+        return [
+            c
+            for c in self._chunks.values()
+            if any(
+                tok in c.text.lower() or tok in c.section.lower() or tok in c.guideline.lower()
+                for tok in tokens
+            )
         ]

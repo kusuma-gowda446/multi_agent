@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -133,7 +134,7 @@ class PubMedClient:
         online: bool | None = None,
         http_client: httpx.Client | None = None,
         api_key: str | None = None,
-        timeout: float = 8.0,
+        timeout: float = 4.0,
     ):
         self.cache_path = Path(cache_path) if cache_path else None
         if online is None:
@@ -152,6 +153,8 @@ class PubMedClient:
         self.timeout = timeout
         self._articles: dict[str, PubMedArticle] = {}
         self._query_cache: dict[str, list[str]] = {}
+        self._failed_terms: set[str] = set()
+        self._network_blocked_until: float = 0.0
         if self.cache_path and self.cache_path.exists():
             self._load_cache(self.cache_path)
 
@@ -230,7 +233,12 @@ class PubMedClient:
             if cached:
                 return cached[:max_results]
 
-        if self.online and self._http is not None:
+        if (
+            self.online
+            and self._http is not None
+            and norm not in self._failed_terms
+            and time.monotonic() >= self._network_blocked_until
+        ):
             try:
                 resp = self._http.get(
                     f"{EUTILS_BASE}/esearch.fcgi",
@@ -247,8 +255,14 @@ class PubMedClient:
                 )
                 resp.raise_for_status()
                 pmids = [str(p) for p in resp.json().get("esearchresult", {}).get("idlist", [])]
+            except (httpx.TimeoutException, httpx.ConnectError) as exc:
+                logger.warning("PubMed esearch timed out for term=%r: %s", term, exc)
+                self._failed_terms.add(norm)
+                self._network_blocked_until = time.monotonic() + 60.0
+                pmids = []
             except (httpx.HTTPError, ValueError) as exc:
                 logger.warning("PubMed esearch failed for term=%r: %s", term, exc)
+                self._failed_terms.add(norm)
                 pmids = []
 
             if pmids:
@@ -259,6 +273,7 @@ class PubMedClient:
                 if found:
                     self._query_cache[norm] = [a.pmid for a in found]
                     return found[:max_results]
+                self._failed_terms.add(norm)
 
         # Offline / fallback search over cached articles by token overlap
         tokens = [t for t in re.findall(r"[a-z0-9]+", norm) if len(t) > 2]
@@ -301,7 +316,7 @@ class PubMedClient:
             )
             results = [a for a in results if a.abstract]
 
-        if not results:
+        if not results and time.monotonic() >= self._network_blocked_until:
             results = self.search(
                 f'("{d_clean}"[Title]) AND (diagnosis[Title/Abstract] OR clinical[Title/Abstract])',
                 max_results=max_results,
@@ -375,7 +390,7 @@ class PubMedClient:
         title_matches.sort(key=lambda x: (-x[0], x[1]))
         fallback_matches.sort(key=lambda x: (-x[0], x[1]))
         local_scored = title_matches if title_matches else fallback_matches
-        if len(local_scored) >= max_results or (local_scored and not self.online):
+        if title_matches or len(local_scored) >= max_results or (local_scored and not self.online):
             chosen = [art for _, _, art in local_scored[:max_results]]
             self._query_cache[cache_key] = [a.pmid for a in chosen]
             return chosen

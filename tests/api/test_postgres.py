@@ -1,5 +1,6 @@
-"""Integration tests for PostgreSQL 17 persistence (runs, reports, seeded DDX tables)."""
+"""Integration tests for PostgreSQL 17 persistence (runs when PG is reachable)."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from src.api.main import app, get_pg
@@ -7,6 +8,10 @@ from src.api.main import app, get_pg
 client = TestClient(app)
 
 
+@pytest.mark.skipif(
+    not get_pg().ping().get("connected"),
+    reason="PostgreSQL server not running in this environment",
+)
 def test_postgres_status_seeded_and_persistence():
     status = client.get("/api/db/status")
     assert status.status_code == 200

@@ -18,14 +18,14 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from psycopg.types.json import Jsonb
-
 try:
     import psycopg
     from psycopg.rows import dict_row
+    from psycopg.types.json import Jsonb
 except ImportError:  # pragma: no cover - optional in environments without psycopg
     psycopg = None  # type: ignore[assignment]
     dict_row = None  # type: ignore[assignment]
+    Jsonb = None  # type: ignore[assignment]
 
 from src.ddx_db import DDXPrototypeDB, plain_condition_info
 
